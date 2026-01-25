@@ -3,12 +3,12 @@
 set -euo pipefail
 
 required_vars=(
+  ACTIONS_QUEUE_URL
   AGENT_URL
   AWS_REGION
   HOME
   KMS_SEAL_KEY_ARN
   METRICS_ENDPOINT
-  OPENBAO_BUCKET_NAME
   OPENBAO_CA_CERT_PEM
   OPENBAO_CA_PRIVATE_KEY_PEM
   OPENBAO_DNS_NAME
@@ -18,6 +18,7 @@ required_vars=(
   OPENBAO_VERSION
   STACK_ID
   STACK_ID_SHORT
+  STATE_BUCKET_NAME
 )
 
 for var in "${required_vars[@]}"; do
@@ -224,10 +225,12 @@ After=network.target
 
 [Service]
 Type=simple
+Environment="AWS_REGION=$AWS_REGION"
 Environment="STACKFORGER_STACK_ID=$STACK_ID"
 Environment="STACKFORGER_SERVER_URL=$METRICS_ENDPOINT"
 Environment="STACKFORGER_CLOUD_PROVIDER=aws"
 Environment="STACKFORGER_CLOUD_REGION=$AWS_REGION"
+Environment="STACKFORGER_AWS_ACTIONS_QUEUE_URL=$ACTIONS_QUEUE_URL"
 
 ExecStart=/usr/local/bin/stackforger-agent
 Restart=always
@@ -272,11 +275,11 @@ if is_initialized; then
 else
   # Check for stale lock from previous deployment
   if aws s3api head-object \
-    --bucket "$OPENBAO_BUCKET_NAME" \
+    --bucket "$STATE_BUCKET_NAME" \
     --key "$INIT_LOCK_KEY" \
     --region "$AWS_REGION" &>/dev/null; then
 
-  LOCK_HOLDER=$(aws s3 cp "s3://$OPENBAO_BUCKET_NAME/$INIT_LOCK_KEY" - --region "$AWS_REGION" 2>/dev/null | tr -d '[:space:]')
+  LOCK_HOLDER=$(aws s3 cp "s3://$STATE_BUCKET_NAME/$INIT_LOCK_KEY" - --region "$AWS_REGION" 2>/dev/null | tr -d '[:space:]')
 
     if [ -n "$LOCK_HOLDER" ]; then
       HOLDER_STATE=$(aws ec2 describe-instances \
@@ -288,8 +291,8 @@ else
 
       if [ $EC2_EXIT_CODE -eq 0 ] && { [ "$HOLDER_STATE" = "terminated" ] || [ -z "$HOLDER_STATE" ]; }; then
         echo "Stale lock detected (instance $LOCK_HOLDER is terminated), removing..."
-        aws s3 rm "s3://$OPENBAO_BUCKET_NAME/$INIT_LOCK_KEY" --region "$AWS_REGION" || true
-        aws s3 rm "s3://$OPENBAO_BUCKET_NAME/$INIT_COMPLETE_KEY" --region "$AWS_REGION" || true
+        aws s3 rm "s3://$STATE_BUCKET_NAME/$INIT_LOCK_KEY" --region "$AWS_REGION" || true
+        aws s3 rm "s3://$STATE_BUCKET_NAME/$INIT_COMPLETE_KEY" --region "$AWS_REGION" || true
       elif [ $EC2_EXIT_CODE -ne 0 ]; then
         echo "Could not verify lock holder state, assuming lock is valid"
       fi
@@ -301,7 +304,7 @@ else
   echo "$EC2_INSTANCE_ID" > init-lock-body
 
   if aws s3api put-object \
-    --bucket "$OPENBAO_BUCKET_NAME" \
+    --bucket "$STATE_BUCKET_NAME" \
     --key "$INIT_LOCK_KEY" \
     --if-none-match "*" \
     --body init-lock-body \
@@ -363,7 +366,7 @@ else
 
     echo "initialized" > init-complete-body
     aws s3api put-object \
-      --bucket "$OPENBAO_BUCKET_NAME" \
+      --bucket "$STATE_BUCKET_NAME" \
       --key "$INIT_COMPLETE_KEY" \
       --body init-complete-body \
       --region "$AWS_REGION"

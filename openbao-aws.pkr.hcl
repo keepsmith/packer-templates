@@ -7,12 +7,8 @@ packer {
   }
 }
 
-locals {
-  timestamp = formatdate("YYYYMMDD-hhmm", timestamp())
-}
-
 source "amazon-ebs" "debian" {
-  ami_name    = "stackforger-alpha-${local.timestamp}"
+  ami_name    = "stackforger-alpha-latest"
   ami_groups  = ["all"]
   ami_regions = ["eu-west-1", "eu-west-2", "us-east-1", "us-east-2"]
 
