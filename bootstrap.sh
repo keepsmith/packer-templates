@@ -231,6 +231,8 @@ Environment="STACKFORGER_SERVER_URL=$METRICS_ENDPOINT"
 Environment="STACKFORGER_CLOUD_PROVIDER=aws"
 Environment="STACKFORGER_CLOUD_REGION=$AWS_REGION"
 Environment="STACKFORGER_AWS_ACTIONS_QUEUE_URL=$ACTIONS_QUEUE_URL"
+Environment="BAO_ADDR=https://127.0.0.1:8200"
+Environment="BAO_CACERT=/opt/openbao/tls/ca.crt"
 
 ExecStart=/usr/local/bin/stackforger-agent
 Restart=always
