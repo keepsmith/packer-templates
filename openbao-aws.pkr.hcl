@@ -15,6 +15,9 @@ source "amazon-ebs" "debian" {
   instance_type = "t2.micro"
   region        = "eu-west-1"
 
+  force_deregister      = true
+  force_delete_snapshot = true
+
   source_ami_filter {
     filters = {
       name                = "debian-13-amd64-*"
