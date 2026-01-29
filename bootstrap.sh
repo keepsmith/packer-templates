@@ -5,10 +5,12 @@ set -euo pipefail
 required_vars=(
   ACTIONS_QUEUE_URL
   AGENT_URL
+  API_ENDPOINT
+  API_INSECURE_TLS_NONE
+  API_INSECURE_TLS_SKIP_VERIFY
   AWS_REGION
   HOME
   KMS_SEAL_KEY_ARN
-  METRICS_ENDPOINT
   OPENBAO_CA_CERT_PEM
   OPENBAO_CA_PRIVATE_KEY_PEM
   OPENBAO_DNS_NAME
@@ -227,12 +229,15 @@ After=network.target
 Type=simple
 Environment="AWS_REGION=$AWS_REGION"
 Environment="STACKFORGER_STACK_ID=$STACK_ID"
-Environment="STACKFORGER_SERVER_URL=$METRICS_ENDPOINT"
+Environment="STACKFORGER_API_ENDPOINT=$API_ENDPOINT"
+Environment="STACKFORGER_API_INSECURE_TLS_NONE=$API_INSECURE_TLS_NONE"
+Environment="STACKFORGER_API_INSECURE_TLS_SKIP_VERIFY=$API_INSECURE_TLS_SKIP_VERIFY"
+Environment="STACKFORGER_CLOUD_INSTANCE_ID=$EC2_INSTANCE_ID"
 Environment="STACKFORGER_CLOUD_PROVIDER=aws"
 Environment="STACKFORGER_CLOUD_REGION=$AWS_REGION"
 Environment="STACKFORGER_AWS_ACTIONS_QUEUE_URL=$ACTIONS_QUEUE_URL"
 Environment="BAO_ADDR=https://127.0.0.1:8200"
-Environment="BAO_CACERT=/opt/openbao/tls/ca.crt"
+Environment="BAO_CACERT=$TLS_DIR/ca.crt"
 
 ExecStart=/usr/local/bin/stackforger-agent
 Restart=always
@@ -281,7 +286,7 @@ else
     --key "$INIT_LOCK_KEY" \
     --region "$AWS_REGION" &>/dev/null; then
 
-  LOCK_HOLDER=$(aws s3 cp "s3://$STATE_BUCKET_NAME/$INIT_LOCK_KEY" - --region "$AWS_REGION" 2>/dev/null | tr -d '[:space:]')
+    LOCK_HOLDER=$(aws s3 cp "s3://$STATE_BUCKET_NAME/$INIT_LOCK_KEY" - --region "$AWS_REGION" 2>/dev/null | tr -d '[:space:]')
 
     if [ -n "$LOCK_HOLDER" ]; then
       HOLDER_STATE=$(aws ec2 describe-instances \
