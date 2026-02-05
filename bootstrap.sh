@@ -56,7 +56,7 @@ path "sys/storage/raft/autopilot/state" {
   capabilities = ["read"]
 }
 path "sys/storage/raft/snapshot" {
-  capabilities = ["read"]
+  capabilities = ["update", "read"]
 }
 '
 
