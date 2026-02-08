@@ -17,6 +17,3 @@ curl --fail --silent --show-error --location --remote-name "https://s3.amazonaws
 dpkg -i amazon-ssm-agent.deb
 systemctl enable --now amazon-ssm-agent
 rm amazon-ssm-agent.deb
-
-# Install bootstrap script
-install -m 755 /tmp/stackforger-bootstrap /usr/local/bin/stackforger-bootstrap

@@ -36,11 +36,6 @@ build {
     "source.amazon-ebs.debian"
   ]
 
-  provisioner "file" {
-    source      = "bootstrap.sh"
-    destination = "/tmp/stackforger-bootstrap"
-  }
-
   provisioner "shell" {
     environment_vars = [
       "HOME=/root",
