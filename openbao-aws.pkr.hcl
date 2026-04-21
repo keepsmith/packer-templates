@@ -7,13 +7,32 @@ packer {
   }
 }
 
+variable "ami_name" {
+  type    = string
+  default = "stackforger-base-latest"
+}
+
+variable "ami_regions" {
+  type    = list(string)
+  default = ["eu-central-1"]
+}
+
+variable "ami_groups" {
+  type    = list(string)
+  default = ["all"]
+}
+
 source "amazon-ebs" "debian" {
-  ami_name    = "stackforger-alpha-latest"
-  ami_groups  = ["all"]
-  ami_regions = ["eu-west-1", "eu-west-2", "us-east-1", "us-east-2"]
+  ami_name    = var.ami_name
+  ami_groups  = var.ami_groups
+  ami_regions = var.ami_regions
 
   instance_type = "t2.micro"
   region        = "eu-west-1"
+
+  tags = {
+    Name = "Stackforger Base AMI"
+  }
 
   force_deregister      = true
   force_delete_snapshot = true
