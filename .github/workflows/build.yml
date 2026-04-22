@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, staging]
+    branches: [main, staging, development]
 
 jobs:
   build:
@@ -13,13 +13,16 @@ jobs:
       - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
       - name: Set AMI name
         run: echo "AMI_NAME=stackforger-base-$(date +%Y%m%d).${GITHUB_SHA::7}" >> $GITHUB_ENV
-      - name: Configure AWS credentials (staging)
-        if: github.ref_name != 'main'
-        uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
-        with:
-          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-west-1
+      - name: Set build vars
+        run: |
+          case "${{ github.ref_name }}" in
+            main)        echo 'AMI_REGIONS=${{ vars.PRODUCTION_AMI_REGIONS }}'   >> $GITHUB_ENV
+                         echo 'AMI_GROUPS=${{ vars.PRODUCTION_AMI_GROUPS }}'     >> $GITHUB_ENV ;;
+            staging)     echo 'AMI_REGIONS=${{ vars.STAGING_AMI_REGIONS }}'      >> $GITHUB_ENV
+                         echo 'AMI_GROUPS=${{ vars.STAGING_AMI_GROUPS }}'        >> $GITHUB_ENV ;;
+            development) echo 'AMI_REGIONS=${{ vars.DEVELOPMENT_AMI_REGIONS }}'  >> $GITHUB_ENV
+                         echo 'AMI_GROUPS=${{ vars.DEVELOPMENT_AMI_GROUPS }}'    >> $GITHUB_ENV ;;
+          esac
       - name: Configure AWS credentials (production)
         if: github.ref_name == 'main'
         uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
@@ -27,9 +30,23 @@ jobs:
           aws-access-key-id: ${{ secrets.PRODUCTION_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.PRODUCTION_AWS_SECRET_ACCESS_KEY }}
           aws-region: eu-west-1
+      - name: Configure AWS credentials (staging)
+        if: github.ref_name == 'staging'
+        uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
+        with:
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+      - name: Configure AWS credentials (development)
+        if: github.ref_name == 'development'
+        uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
+        with:
+          aws-access-key-id: ${{ secrets.DEVELOPMENT_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.DEVELOPMENT_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
       - name: Build
         run: packer init . && packer build .
         env:
           PKR_VAR_ami_name: ${{ env.AMI_NAME }}
-          PKR_VAR_ami_regions: ${{ github.ref_name == 'main' && vars.PRODUCTION_AMI_REGIONS || vars.STAGING_AMI_REGIONS }}
-          PKR_VAR_ami_groups: ${{ github.ref_name == 'main' && vars.PRODUCTION_AMI_GROUPS || vars.STAGING_AMI_GROUPS }}
+          PKR_VAR_ami_regions: ${{ env.AMI_REGIONS }}
+          PKR_VAR_ami_groups: ${{ env.AMI_GROUPS }}
