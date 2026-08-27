@@ -9,7 +9,7 @@ packer {
 
 variable "ami_name" {
   type    = string
-  default = "stackforger-base-latest"
+  default = "keepsmith-base-latest"
 }
 
 variable "ami_regions" {
