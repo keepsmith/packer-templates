@@ -31,7 +31,7 @@ source "amazon-ebs" "debian" {
   region        = "eu-west-1"
 
   tags = {
-    Name = "Stackforger Base AMI"
+    Name = "Keepsmith Base AMI"
   }
 
   force_deregister      = true
