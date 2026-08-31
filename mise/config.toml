@@ -1,3 +1,3 @@
 [tools]
-packer = "1.14"
+packer = "1.16"
 shellcheck = "latest"
