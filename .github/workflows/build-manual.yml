@@ -27,7 +27,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
       - name: Set AMI name
-        run: echo "AMI_NAME=keepsmith-base-$(date +%Y%m%d).${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+        run: echo "AMI_NAME=keepsmith-base-${{ inputs.environment }}-$(date +%Y%m%d).${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - name: Set build vars
         run: |
           case "${{ inputs.environment }}" in
