@@ -10,6 +10,7 @@ apt-get install -y --no-install-recommends \
   curl \
   gnupg \
   jq \
+  logrotate \
   unzip
 
 install -D -m 0644 /tmp/amazon-time-sync.sources /etc/chrony/sources.d/amazon-time-sync.sources
