@@ -1,0 +1,102 @@
+name: Copy AMI to region
+run-name: Copy AMI (${{ inputs.tag }} -> ${{ inputs.region }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to copy (e.g. v0.0.1)
+        required: true
+      region:
+        description: Target region to copy the AMI into
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    name: Copy AMI
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          aws-access-key-id: ${{ secrets.PRODUCTION_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PRODUCTION_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+
+      - name: Download manifest
+        run: gh release download "${{ inputs.tag }}" --pattern manifest.json --clobber
+        env:
+          GH_REPO: ${{ github.repository }}
+
+      - name: Determine source AMI
+        run: |
+          ARTIFACT_ID=$(jq -r '.builds[0].artifact_id' manifest.json)
+          IFS=',' read -ra PAIRS <<< "$ARTIFACT_ID"
+          for pair in "${PAIRS[@]}"; do
+            region="${pair%%:*}"
+            ami="${pair##*:}"
+            if [ "$region" = "${{ inputs.region }}" ]; then
+              echo "AMI ${ami} already exists in ${region}"
+              exit 1
+            fi
+          done
+          SOURCE_REGION="${PAIRS[0]%%:*}"
+          SOURCE_AMI="${PAIRS[0]##*:}"
+          AMI_NAME=$(aws ec2 describe-images --region "$SOURCE_REGION" --image-ids "$SOURCE_AMI" --query 'Images[0].Name' --output text)
+          {
+            echo "SOURCE_REGION=${SOURCE_REGION}"
+            echo "SOURCE_AMI=${SOURCE_AMI}"
+            echo "AMI_NAME=${AMI_NAME}"
+          } >> "$GITHUB_ENV"
+
+      - name: Copy image
+        run: |
+          NEW_AMI=$(aws ec2 copy-image \
+            --region "${{ inputs.region }}" \
+            --source-region "$SOURCE_REGION" \
+            --source-image-id "$SOURCE_AMI" \
+            --name "$AMI_NAME" \
+            --query 'ImageId' --output text)
+          echo "NEW_AMI=${NEW_AMI}" >> "$GITHUB_ENV"
+
+      - name: Wait for image
+        run: aws ec2 wait image-available --region "${{ inputs.region }}" --image-ids "$NEW_AMI"
+
+      - name: Apply launch permissions
+        run: |
+          for group in $(jq -r '.[]' <<< "${{ vars.PRODUCTION_AMI_GROUPS }}"); do
+            aws ec2 modify-image-attribute \
+              --region "${{ inputs.region }}" \
+              --image-id "$NEW_AMI" \
+              --launch-permission "Add=[{Group=${group}}]"
+          done
+
+      - name: Update manifest
+        run: |
+          jq --arg pair "${{ inputs.region }}:${NEW_AMI}" \
+            '.builds[0].artifact_id += "," + $pair' manifest.json > manifest.json.tmp
+          mv manifest.json.tmp manifest.json
+
+      - name: Update release
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "AMI: ${AMI_NAME}"
+            echo
+            echo "Regions:"
+            IFS=',' read -ra PAIRS <<< "$(jq -r '.builds[0].artifact_id' manifest.json)"
+            for pair in "${PAIRS[@]}"; do
+              echo "  ${pair%%:*}: ${pair##*:}"
+            done
+            echo
+            echo "Groups: ${{ vars.PRODUCTION_AMI_GROUPS }}"
+          } > release-notes.md
+          gh release upload "${{ inputs.tag }}" manifest.json --clobber
+          gh release edit "${{ inputs.tag }}" --notes-file release-notes.md

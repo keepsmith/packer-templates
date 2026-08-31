@@ -62,4 +62,8 @@ build {
     script          = "setup.sh"
     execute_command = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
   }
+
+  post-processor "manifest" {
+    output = "manifest.json"
+  }
 }
