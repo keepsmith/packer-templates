@@ -1,0 +1,64 @@
+name: Build (manual)
+run-name: Build (${{ inputs.environment }}, ${{ inputs.ref }}, manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, development]
+        required: true
+      ref:
+        description: Branch or SHA to build
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build AMI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
+      - name: Set AMI name
+        run: echo "AMI_NAME=keepsmith-base-$(date +%Y%m%d).${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Set build vars
+        run: |
+          case "${{ inputs.environment }}" in
+            staging)     echo 'AMI_REGIONS=${{ vars.STAGING_AMI_REGIONS }}'     >> "$GITHUB_ENV"
+                         echo 'AMI_GROUPS=${{ vars.STAGING_AMI_GROUPS }}'       >> "$GITHUB_ENV" ;;
+            development) echo 'AMI_REGIONS=${{ vars.DEVELOPMENT_AMI_REGIONS }}' >> "$GITHUB_ENV"
+                         echo 'AMI_GROUPS=${{ vars.DEVELOPMENT_AMI_GROUPS }}'   >> "$GITHUB_ENV" ;;
+          esac
+      - name: Configure AWS credentials (staging)
+        if: inputs.environment == 'staging'
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+      - name: Configure AWS credentials (development)
+        if: inputs.environment == 'development'
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          aws-access-key-id: ${{ secrets.DEVELOPMENT_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.DEVELOPMENT_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+      - name: Validate
+        run: packer init . && packer validate .
+        env:
+          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
+          PKR_VAR_ami_regions: ${{ env.AMI_REGIONS }}
+          PKR_VAR_ami_groups: ${{ env.AMI_GROUPS }}
+      - name: Build
+        run: packer build .
+        env:
+          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
+          PKR_VAR_ami_regions: ${{ env.AMI_REGIONS }}
+          PKR_VAR_ami_groups: ${{ env.AMI_GROUPS }}

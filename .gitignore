@@ -1,2 +1,5 @@
 # Mise
 mise.local.toml
+
+# Packer
+manifest.json

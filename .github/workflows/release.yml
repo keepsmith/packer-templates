@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release AMI
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
+      - name: Set AMI name
+        run: echo "AMI_NAME=keepsmith-base-${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          aws-access-key-id: ${{ secrets.PRODUCTION_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PRODUCTION_AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+      - name: Validate
+        run: packer init . && packer validate .
+        env:
+          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
+          PKR_VAR_ami_regions: ${{ vars.PRODUCTION_AMI_REGIONS }}
+          PKR_VAR_ami_groups: ${{ vars.PRODUCTION_AMI_GROUPS }}
+      - name: Build
+        run: packer build .
+        env:
+          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
+          PKR_VAR_ami_regions: ${{ vars.PRODUCTION_AMI_REGIONS }}
+          PKR_VAR_ami_groups: ${{ vars.PRODUCTION_AMI_GROUPS }}
+      - name: Write release notes
+        run: |
+          {
+            echo "AMI: ${AMI_NAME}"
+            echo
+            echo "Regions:"
+            IFS=',' read -ra PAIRS <<< "$(jq -r '.builds[0].artifact_id' manifest.json)"
+            for pair in "${PAIRS[@]}"; do
+              echo "  ${pair%%:*}: ${pair##*:}"
+            done
+            echo
+            echo "Groups: ${AMI_GROUPS}"
+          } > release-notes.md
+        env:
+          AMI_GROUPS: ${{ vars.PRODUCTION_AMI_GROUPS }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            manifest.json
