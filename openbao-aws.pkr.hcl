@@ -55,6 +55,11 @@ build {
     "source.amazon-ebs.debian"
   ]
 
+  provisioner "file" {
+    source      = "files/"
+    destination = "/tmp/"
+  }
+
   provisioner "shell" {
     environment_vars = [
       "HOME=/root",
