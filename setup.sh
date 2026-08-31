@@ -13,6 +13,11 @@ apt-get install -y --no-install-recommends \
   logrotate \
   unzip
 
+if grep -rhE '^[^#]*http://' /etc/apt/sources.list /etc/apt/sources.list.d /etc/apt/mirrors 2>/dev/null; then
+  echo "plaintext apt source found" >&2
+  exit 1
+fi
+
 install -D -m 0644 /tmp/amazon-time-sync.sources /etc/chrony/sources.d/amazon-time-sync.sources
 sed -i -E 's/^(pool|server)[[:space:]]/#&/' /etc/chrony/chrony.conf
 systemctl restart chrony
