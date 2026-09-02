@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for Keepsmith nodectl config and trigger keepsmith-openbao-nodectl
+
+[Path]
+PathExists=/etc/keepsmith/nodectl.env
+Unit=keepsmith-openbao-nodectl.service
+
+[Install]
+WantedBy=multi-user.target

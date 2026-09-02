@@ -9,17 +9,26 @@ packer {
 
 variable "ami_name" {
   type    = string
-  default = "keepsmith-base-latest"
+  default = "keepsmith-agent-base-latest"
 }
 
 variable "ami_regions" {
   type    = list(string)
-  default = ["eu-central-1"]
+  default = []
 }
 
 variable "ami_groups" {
   type    = list(string)
-  default = ["all"]
+  default = []
+}
+
+variable "environment" {
+  type = string
+
+  validation {
+    condition     = contains(["development", "staging", "production"], var.environment)
+    error_message = "Environment must be one of: development, staging, production."
+  }
 }
 
 source "amazon-ebs" "debian" {
@@ -28,10 +37,10 @@ source "amazon-ebs" "debian" {
   ami_regions = var.ami_regions
 
   instance_type = "t2.micro"
-  region        = "eu-west-1"
+  region        = "eu-central-1"
 
   tags = {
-    Name = "Keepsmith Base AMI"
+    Name = "Keepsmith Agent AMI"
   }
 
   force_deregister      = true
@@ -63,6 +72,7 @@ build {
   provisioner "shell" {
     environment_vars = [
       "HOME=/root",
+      "ENVIRONMENT=${var.environment}",
     ]
     script          = "setup.sh"
     execute_command = "sudo sh -c '{{ .Vars }} {{ .Path }}'"

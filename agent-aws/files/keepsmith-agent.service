@@ -1,0 +1,16 @@
+[Unit]
+Description=Run Keepsmith agent
+After=network-online.target
+Wants=network-online.target
+# This service is started by userdata, which has already downloaded and verified the binary before starting this
+# service.
+ConditionPathExists=/usr/local/bin/keepsmith-agent
+
+[Service]
+# set -a hack to work around EnvironmentFile limitations with multi-line env vars, e.g. PEMs.
+ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/agent.env; set +a; exec /usr/local/bin/keepsmith-agent'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

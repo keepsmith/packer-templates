@@ -1,9 +1,14 @@
 name: Cleanup AMIs
-run-name: Cleanup AMIs (${{ inputs.environment }}, ${{ inputs.apply == 'true' && 'apply' || 'dry run' }})
+run-name: Cleanup AMIs (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.apply == 'true' && 'apply' || 'dry run' }})
 
 on:
   workflow_dispatch:
     inputs:
+      template:
+        description: Template to clean up
+        type: choice
+        options: [openbao, agent]
+        required: true
       environment:
         description: Target environment
         type: choice
@@ -15,6 +20,20 @@ on:
         default: "2"
       apply:
         description: Actually delete (unchecked lists what would be deleted)
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      template:
+        type: string
+        required: true
+      environment:
+        type: string
+        required: true
+      keep:
+        type: string
+        required: true
+      apply:
         type: boolean
         default: false
 
@@ -53,7 +72,7 @@ jobs:
             mapfile -t images < <(aws ec2 describe-images \
               --region "$region" \
               --owners self \
-              --filters "Name=name,Values=keepsmith-base-${{ inputs.environment }}-*" \
+              --filters "Name=name,Values=keepsmith-${{ inputs.template }}-${{ inputs.environment }}-*" \
               --query 'sort_by(Images, &CreationDate)[].[ImageId,Name,CreationDate]' \
               --output text | tac)
 

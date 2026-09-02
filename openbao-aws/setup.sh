@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+: "${ENVIRONMENT:?ENVIRONMENT must be set}"
+: "${OPENBAO_VERSION:?OPENBAO_VERSION must be set}"
+: "${OPENBAO_DEB_PATH:?OPENBAO_DEB_PATH must be set}"
+: "${BOOTSTRAP_VERSION:?BOOTSTRAP_VERSION must be set}"
+: "${NODECTL_VERSION:?NODECTL_VERSION must be set}"
+: "${OPENBAO_AUTH_AWS_PLUGIN_VERSION:?OPENBAO_AUTH_AWS_PLUGIN_VERSION must be set}"
+: "${OPENBAO_AUTH_AWS_PLUGIN_SHA256:?OPENBAO_AUTH_AWS_PLUGIN_SHA256 must be set}"
+: "${CRANE_VERSION:?CRANE_VERSION must be set}"
+: "${CRANE_SHA256:?CRANE_SHA256 must be set}"
+
+case "$ENVIRONMENT" in
+  development) downloads_bucket="keepsmith-downloads-development" ;;
+  staging)     downloads_bucket="keepsmith-downloads-staging" ;;
+  production)  downloads_bucket="keepsmith-downloads" ;;
+  *)
+    echo "unknown environment: $ENVIRONMENT" >&2
+    exit 1
+    ;;
+esac
+
+if [ "$ENVIRONMENT" = "production" ] && [ "$BOOTSTRAP_VERSION" = "latest" ]; then
+  echo "BOOTSTRAP_VERSION must be pinned to a released agent tag for production" >&2
+  exit 1
+fi
+
+if [ "$ENVIRONMENT" = "production" ] && [ "$NODECTL_VERSION" = "latest" ]; then
+  echo "NODECTL_VERSION must be pinned to a released agent tag for production" >&2
+  exit 1
+fi
+
+# Ensure apt-get uses only TLS transport.
+if grep -rhE '^[^#]*http://' /etc/apt/sources.list /etc/apt/sources.list.d /etc/apt/mirrors 2>/dev/null; then
+  echo "plaintext apt source found" >&2
+  exit 1
+fi
+
+apt-get update
+apt-get install -y --no-install-recommends \
+  awscli \
+  ca-certificates \
+  chrony \
+  curl \
+  gnupg \
+  jq \
+  logrotate \
+  prometheus-node-exporter \
+  unzip
+
+# Ensure NTP uses Amazon local servers, not internet.
+install -D -m 0644 /tmp/amazon-time-sync.sources /etc/chrony/sources.d/amazon-time-sync.sources
+sed -i -E 's/^(pool|server)[[:space:]]/#&/' /etc/chrony/chrony.conf
+systemctl restart chrony
+if ! chronyc -n sources | grep -q '169\.254\.169\.123'; then
+  echo "chrony is not using the Amazon Time Sync Service" >&2
+  chronyc -n sources >&2
+  exit 1
+fi
+
+# Install SSM agent
+# https://docs.aws.amazon.com/systems-manager/latest/userguide/agent-install-deb.html
+#
+# Note: no SSM permissions are assigned to Keepsmith-controlled roles in production stacks.
+curl --fail --silent --show-error --location --remote-name "https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/debian_amd64/amazon-ssm-agent.deb"
+dpkg -i amazon-ssm-agent.deb
+systemctl enable --now amazon-ssm-agent
+rm amazon-ssm-agent.deb
+
+work_dir="$(mktemp -d)"
+chmod 700 "$work_dir"
+trap 'rm -rf "$work_dir"' EXIT
+
+# Install OpenBao
+
+readonly openbao_github_base_url="https://github.com/openbao/openbao/releases"
+
+deb="$work_dir/openbao.deb"
+sig="$work_dir/openbao.deb.gpgsig"
+
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$deb" "${openbao_github_base_url}${OPENBAO_DEB_PATH}"
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$sig" "${openbao_github_base_url}${OPENBAO_DEB_PATH}.gpgsig"
+
+openbao_gpg_home="$work_dir/gnupg-openbao"
+mkdir -m 700 "$openbao_gpg_home"
+gpg --homedir "$openbao_gpg_home" --import /tmp/openbao.asc
+gpg --homedir "$openbao_gpg_home" --verify "$sig" "$deb"
+
+# Create an empty TLS key and cert to prevent postinst generating one. This is handled during cluster bootstrap.
+mkdir -p /opt/openbao/tls
+touch /opt/openbao/tls/tls.crt /opt/openbao/tls/tls.key
+
+# Do not start the service.
+echo 'exit 101' > /usr/sbin/policy-rc.d
+chmod +x /usr/sbin/policy-rc.d
+
+apt-get -o DPkg::Lock::Timeout=300 install -y "$deb"
+rm -f /usr/sbin/policy-rc.d
+
+systemctl disable openbao
+
+rm -rf /opt/openbao/tls
+
+# Install crane, used only in the AMI build to help extract the AWS auth plugin.
+crane_archive="$work_dir/crane.tar.gz"
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$crane_archive" \
+  "https://github.com/google/go-containerregistry/releases/download/${CRANE_VERSION}/go-containerregistry_Linux_x86_64.tar.gz"
+echo "${CRANE_SHA256}  ${crane_archive}" | sha256sum -c -
+tar -xzf "$crane_archive" -C "$work_dir" crane
+
+# Install the OpenBao AWS auth plugin, outside of /opt/openbao. This is copied in at runtime, avoiding a live install step.
+plugin_bin="$work_dir/openbao-plugin-auth-aws"
+"$work_dir/crane" export --platform linux/amd64 \
+  "ghcr.io/openbao/openbao-plugin-auth-aws:${OPENBAO_AUTH_AWS_PLUGIN_VERSION}" - \
+  | tar -xO openbao-plugin-auth-aws > "$plugin_bin"
+
+plugin_actual_sha256="$(sha256sum "$plugin_bin" | cut -d' ' -f1)"
+if [ "$plugin_actual_sha256" != "$OPENBAO_AUTH_AWS_PLUGIN_SHA256" ]; then
+  echo "openbao-plugin-auth-aws sha256 mismatch: got $plugin_actual_sha256, want $OPENBAO_AUTH_AWS_PLUGIN_SHA256" >&2
+  exit 1
+fi
+
+# Recreate the OpenBao plugin downloader directory layout.
+plugin_sha256_prefix="${OPENBAO_AUTH_AWS_PLUGIN_SHA256:0:8}"
+plugin_cache_dir="/opt/keepsmith/plugins/.oci-cache/auth-aws/${plugin_sha256_prefix}"
+install -D -m 0755 "$plugin_bin" "${plugin_cache_dir}/openbao-plugin-auth-aws"
+ln -s ".oci-cache/auth-aws/${plugin_sha256_prefix}/openbao-plugin-auth-aws" \
+  "/opt/keepsmith/plugins/auth-aws-${OPENBAO_AUTH_AWS_PLUGIN_VERSION}"
+
+# Install keepsmith-bootstrap. See https://github.com/keepsmith/agent.
+bootstrap_url="https://${downloads_bucket}.s3.amazonaws.com/releases/bootstrap/keepsmith-bootstrap-linux-amd64-${BOOTSTRAP_VERSION}"
+bootstrap_bin="$work_dir/keepsmith-bootstrap"
+bootstrap_sig="$work_dir/keepsmith-bootstrap.sig"
+
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$bootstrap_bin" "$bootstrap_url"
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$bootstrap_sig" "${bootstrap_url}.sig"
+
+bootstrap_gpg_home="$work_dir/gnupg-bootstrap"
+mkdir -m 700 "$bootstrap_gpg_home"
+gpg --homedir "$bootstrap_gpg_home" --import /tmp/bootstrap.asc
+gpg --homedir "$bootstrap_gpg_home" --verify "$bootstrap_sig" "$bootstrap_bin"
+
+install -m 0755 "$bootstrap_bin" /usr/local/bin/keepsmith-bootstrap
+
+# Install keepsmith-openbao-nodectl and supporting systemd units. See https://github.com/keepsmith/agent.
+#
+# The nodectl process runs as an unprivileged local user with read access to the audit log volumes (for uploading to S3)
+# and limited sudo privileges as defined in keepsmith-nodectl-sudoers.
+nodectl_url="https://${downloads_bucket}.s3.amazonaws.com/releases/openbao-nodectl/keepsmith-openbao-nodectl-linux-amd64-${NODECTL_VERSION}"
+nodectl_bin="$work_dir/keepsmith-openbao-nodectl"
+nodectl_sig="$work_dir/keepsmith-openbao-nodectl.sig"
+
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$nodectl_bin" "$nodectl_url"
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$nodectl_sig" "${nodectl_url}.sig"
+
+gpg --homedir "$bootstrap_gpg_home" --verify "$nodectl_sig" "$nodectl_bin"
+
+install -m 0755 "$nodectl_bin" /usr/local/bin/keepsmith-openbao-nodectl
+
+adduser --system --group --no-create-home --shell /usr/sbin/nologin keepsmith-nodectl
+usermod -aG openbao keepsmith-nodectl
+
+install -D -m 0644 /tmp/logrotate-openbao.conf /etc/keepsmith/logrotate-openbao.conf
+install -D -m 0644 /tmp/keepsmith-nodectl-sudoers /etc/sudoers.d/keepsmith-nodectl
+visudo -c -f /etc/sudoers.d/keepsmith-nodectl
+
+install -m 0644 /tmp/openbao-logrotate.service /etc/systemd/system/openbao-logrotate.service
+install -m 0644 /tmp/openbao-logrotate.timer /etc/systemd/system/openbao-logrotate.timer
+
+# Install boot-rime volume mount and bootstrap systemd units.
+install -m 0755 /tmp/keepsmith-mount-volumes /usr/local/bin/keepsmith-mount-volumes
+install -m 0644 /tmp/keepsmith-mount-volumes.service /etc/systemd/system/keepsmith-mount-volumes.service
+install -m 0644 /tmp/keepsmith-bootstrap.service /etc/systemd/system/keepsmith-bootstrap.service
+install -m 0644 /tmp/keepsmith-bootstrap.path /etc/systemd/system/keepsmith-bootstrap.path
+install -m 0644 /tmp/keepsmith-openbao-nodectl.service /etc/systemd/system/keepsmith-openbao-nodectl.service
+install -m 0644 /tmp/keepsmith-openbao-nodectl.path /etc/systemd/system/keepsmith-openbao-nodectl.path
+systemctl daemon-reload
+systemctl enable keepsmith-mount-volumes.service
+systemctl enable keepsmith-bootstrap.path
+systemctl enable keepsmith-openbao-nodectl.path
+systemctl enable openbao-logrotate.timer
+
+# Cleanup
+
+rm -f /tmp/openbao.asc /tmp/bootstrap.asc \
+  /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service /tmp/keepsmith-bootstrap.service \
+  /tmp/keepsmith-bootstrap.path /tmp/keepsmith-openbao-nodectl.service /tmp/keepsmith-openbao-nodectl.path \
+  /tmp/keepsmith-nodectl-sudoers /tmp/logrotate-openbao.conf /tmp/openbao-logrotate.service \
+  /tmp/openbao-logrotate.timer

@@ -1,9 +1,14 @@
 name: Build (manual)
-run-name: Build (${{ inputs.environment }}, ${{ inputs.ref }}, manual)
+run-name: Build (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.ref }}, manual)
 
 on:
   workflow_dispatch:
     inputs:
+      template:
+        description: Template to build
+        type: choice
+        options: [openbao, agent]
+        required: true
       environment:
         description: Target environment
         type: choice
@@ -26,8 +31,10 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
-      - name: Set AMI name
-        run: echo "AMI_NAME=keepsmith-base-${{ inputs.environment }}-$(date +%Y%m%d).${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Set template and AMI name
+        run: |
+          echo "TEMPLATE=${{ inputs.template }}-aws" >> "$GITHUB_ENV"
+          echo "AMI_NAME=keepsmith-${{ inputs.template }}-${{ inputs.environment }}-$(date +%Y%m%d).${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - name: Set build vars
         run: |
           case "${{ inputs.environment }}" in
@@ -51,14 +58,29 @@ jobs:
           aws-secret-access-key: ${{ secrets.DEVELOPMENT_AWS_SECRET_ACCESS_KEY }}
           aws-region: eu-west-1
       - name: Validate
+        working-directory: ${{ env.TEMPLATE }}
         run: packer init . && packer validate .
         env:
           PKR_VAR_ami_name: ${{ env.AMI_NAME }}
           PKR_VAR_ami_regions: ${{ env.AMI_REGIONS }}
           PKR_VAR_ami_groups: ${{ env.AMI_GROUPS }}
+          PKR_VAR_environment: ${{ inputs.environment }}
       - name: Build
+        working-directory: ${{ env.TEMPLATE }}
         run: packer build .
         env:
           PKR_VAR_ami_name: ${{ env.AMI_NAME }}
           PKR_VAR_ami_regions: ${{ env.AMI_REGIONS }}
           PKR_VAR_ami_groups: ${{ env.AMI_GROUPS }}
+          PKR_VAR_environment: ${{ inputs.environment }}
+
+  cleanup:
+    name: Cleanup AMIs
+    needs: build
+    uses: ./.github/workflows/cleanup-amis.yml
+    with:
+      template: ${{ inputs.template }}
+      environment: ${{ inputs.environment }}
+      keep: "1"
+      apply: true
+    secrets: inherit

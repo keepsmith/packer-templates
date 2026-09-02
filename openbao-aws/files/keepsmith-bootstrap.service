@@ -1,0 +1,14 @@
+[Unit]
+Description=Run Keepsmith OpenBao bootstrap
+# No WantedBy=multi-user.target because EC2 cloud-init does not guarantee to run userdata scripts until late in the
+# boot cycle.
+After=keepsmith-mount-volumes.service network-online.target
+Wants=network-online.target
+Requires=keepsmith-mount-volumes.service
+ConditionPathExists=!/var/lib/bootstrap.done
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# set -a hack to work around EnvironmentFile limitations with multi-line env vars, e.g. PEMs.
+ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/bootstrap.env; set +a; exec /usr/local/bin/keepsmith-bootstrap'

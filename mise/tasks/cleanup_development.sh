@@ -1,6 +1,28 @@
 #!/usr/bin/env bash
-#MISE description="Trigger a development AMI cleanup (dry run unless apply=true)"
+#MISE description="Trigger a development AMI cleanup (applies unless --dry-run is passed)"
 
 set -euo pipefail
 
-gh workflow run cleanup-amis.yml --ref main -f environment=development -f "keep=${1:-2}" -f "apply=${2:-false}"
+template=
+keep=2
+apply=true
+workflow_ref=main
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --template=*)     template="${1#*=}" ;;
+    --keep=*)         keep="${1#*=}" ;;
+    --dry-run)        apply=false ;;
+    --workflow-ref=*) workflow_ref="${1#*=}" ;;
+    *)
+      echo "unknown argument: $1" >&2
+      echo "usage: cleanup_development.sh --template=<openbao|agent> [--keep=N] [--dry-run] [--workflow-ref=REF]" >&2
+      exit 64
+      ;;
+  esac
+  shift
+done
+
+: "${template:?--template=<openbao|agent> is required}"
+
+gh workflow run cleanup-amis.yml --ref "$workflow_ref" -f "template=${template}" -f environment=development -f "keep=${keep}" -f "apply=${apply}"

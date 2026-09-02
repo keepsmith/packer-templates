@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly wait_interval=5
+readonly wait_max_attempts=60
+
+wait_for_device() {
+  local device="$1"
+  local attempt=0
+
+  while [ ! -b "$device" ]; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge "$wait_max_attempts" ]; then
+      echo "timed out waiting for $device" >&2
+      exit 1
+    fi
+    sleep "$wait_interval"
+  done
+}
+
+mount_volume() {
+  local device="$1"
+  local mount_point="$2"
+
+  wait_for_device "$device"
+
+  if ! blkid "$device" >/dev/null 2>&1; then
+    mkfs.ext4 -q "$device"
+  fi
+
+  mkdir -p "$mount_point"
+
+  if ! mountpoint -q "$mount_point"; then
+    mount "$device" "$mount_point"
+  fi
+}
+
+mount_volume /dev/xvdf /var/log/openbao
+mount_volume /dev/xvdg /opt/openbao
