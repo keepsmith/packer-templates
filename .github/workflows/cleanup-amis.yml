@@ -1,5 +1,5 @@
 name: Cleanup AMIs
-run-name: Cleanup AMIs (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.apply == 'true' && 'apply' || 'dry run' }})
+run-name: Cleanup AMIs (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.apply && 'apply' || 'dry run' }})
 
 on:
   workflow_dispatch:
