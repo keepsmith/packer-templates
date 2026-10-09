@@ -198,6 +198,7 @@ usermod -aG openbao keepsmith-openbao-nodectl
 # directories allow only the corresponding unprivileged service to read the installed material.
 install -d -o root -g keepsmith-openbao-nodectl -m 0750 /etc/keepsmith/openbao-nodectl
 install -d -o root -g prometheus -m 0750 /etc/keepsmith/node-exporter
+install -o root -g prometheus -m 0640 /tmp/node-exporter-web-config.yml /etc/keepsmith/node-exporter/web-config.yml
 
 install -D -m 0644 /tmp/logrotate-openbao.conf /etc/keepsmith/logrotate-openbao.conf
 install -D -m 0644 /tmp/keepsmith-openbao-nodectl-sudoers /etc/sudoers.d/keepsmith-openbao-nodectl
@@ -215,6 +216,8 @@ install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.service /etc/systemd/sy
 install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.path /etc/systemd/system/keepsmith-bootstrap-openbao-nodectl.path
 install -m 0644 /tmp/keepsmith-bootstrap-node-exporter.service /etc/systemd/system/keepsmith-bootstrap-node-exporter.service
 install -m 0644 /tmp/keepsmith-bootstrap-node-exporter.path /etc/systemd/system/keepsmith-bootstrap-node-exporter.path
+install -m 0644 /tmp/keepsmith-node-exporter.path /etc/systemd/system/keepsmith-node-exporter.path
+install -D -m 0644 /tmp/prometheus-node-exporter-keepsmith.conf  /etc/systemd/system/prometheus-node-exporter.service.d/keepsmith.conf
 install -m 0644 /tmp/keepsmith-openbao-nodectl.service /etc/systemd/system/keepsmith-openbao-nodectl.service
 install -m 0644 /tmp/keepsmith-openbao-nodectl.path /etc/systemd/system/keepsmith-openbao-nodectl.path
 systemctl daemon-reload
@@ -222,6 +225,7 @@ systemctl enable keepsmith-mount-volumes.service
 systemctl enable keepsmith-bootstrap-openbao.path
 systemctl enable keepsmith-bootstrap-openbao-nodectl.path
 systemctl enable keepsmith-bootstrap-node-exporter.path
+systemctl enable keepsmith-node-exporter.path
 systemctl enable openbao-logrotate.timer
 
 # Cleanup
@@ -231,6 +235,8 @@ rm -f /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
   /tmp/keepsmith-bootstrap-openbao.service /tmp/keepsmith-bootstrap-openbao.path \
   /tmp/keepsmith-bootstrap-openbao-nodectl.service /tmp/keepsmith-bootstrap-openbao-nodectl.path \
   /tmp/keepsmith-bootstrap-node-exporter.service /tmp/keepsmith-bootstrap-node-exporter.path \
+  /tmp/keepsmith-node-exporter.path /tmp/node-exporter-web-config.yml \
+  /tmp/prometheus-node-exporter-keepsmith.conf \
   /tmp/keepsmith-openbao-nodectl.service /tmp/keepsmith-openbao-nodectl.path \
   /tmp/keepsmith-openbao-nodectl-sudoers /tmp/logrotate-openbao.conf /tmp/openbao-logrotate.service \
   /tmp/openbao-logrotate.timer

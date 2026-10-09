@@ -1,5 +1,5 @@
 [Unit]
-Description=Prepare TLS material for Prometheus node_exporter
+Description=Bootstrap Prometheus node_exporter
 After=network-online.target
 Wants=network-online.target
 
