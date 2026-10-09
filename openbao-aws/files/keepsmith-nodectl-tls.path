@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for Keepsmith OpenBao nodectl TLS configuration
+
+[Path]
+PathExists=/etc/keepsmith/nodectl-tls.env
+Unit=keepsmith-nodectl-tls.service
+
+[Install]
+WantedBy=multi-user.target

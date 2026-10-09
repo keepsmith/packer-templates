@@ -52,6 +52,9 @@ apt-get install -y --no-install-recommends \
   prometheus-node-exporter \
   unzip
 
+# node_exporter must not start until its runtime TLS identity and client trust are installed.
+systemctl disable --now prometheus-node-exporter
+
 # Ensure NTP uses Amazon local servers, not internet.
 install -D -m 0644 /tmp/amazon-time-sync.sources /etc/chrony/sources.d/amazon-time-sync.sources
 sed -i -E 's/^(pool|server)[[:space:]]/#&/' /etc/chrony/chrony.conf
@@ -191,6 +194,11 @@ install -m 0755 "$nodectl_bin" /usr/local/bin/keepsmith-openbao-nodectl
 adduser --system --group --no-create-home --shell /usr/sbin/nologin keepsmith-nodectl
 usermod -aG openbao keepsmith-nodectl
 
+# Runtime TLS identities are retrieved independently for each service. The preparation units run as root, while these
+# directories allow only the corresponding unprivileged service to read the installed material.
+install -d -o root -g keepsmith-nodectl -m 0750 /etc/keepsmith/nodectl
+install -d -o root -g prometheus -m 0750 /etc/keepsmith/node-exporter
+
 install -D -m 0644 /tmp/logrotate-openbao.conf /etc/keepsmith/logrotate-openbao.conf
 install -D -m 0644 /tmp/keepsmith-nodectl-sudoers /etc/sudoers.d/keepsmith-nodectl
 visudo -c -f /etc/sudoers.d/keepsmith-nodectl
@@ -203,18 +211,26 @@ install -m 0755 /tmp/keepsmith-mount-volumes /usr/local/bin/keepsmith-mount-volu
 install -m 0644 /tmp/keepsmith-mount-volumes.service /etc/systemd/system/keepsmith-mount-volumes.service
 install -m 0644 /tmp/keepsmith-bootstrap.service /etc/systemd/system/keepsmith-bootstrap.service
 install -m 0644 /tmp/keepsmith-bootstrap.path /etc/systemd/system/keepsmith-bootstrap.path
+install -m 0644 /tmp/keepsmith-nodectl-tls.service /etc/systemd/system/keepsmith-nodectl-tls.service
+install -m 0644 /tmp/keepsmith-nodectl-tls.path /etc/systemd/system/keepsmith-nodectl-tls.path
+install -m 0644 /tmp/keepsmith-node-exporter-tls.service /etc/systemd/system/keepsmith-node-exporter-tls.service
+install -m 0644 /tmp/keepsmith-node-exporter-tls.path /etc/systemd/system/keepsmith-node-exporter-tls.path
 install -m 0644 /tmp/keepsmith-openbao-nodectl.service /etc/systemd/system/keepsmith-openbao-nodectl.service
 install -m 0644 /tmp/keepsmith-openbao-nodectl.path /etc/systemd/system/keepsmith-openbao-nodectl.path
 systemctl daemon-reload
 systemctl enable keepsmith-mount-volumes.service
 systemctl enable keepsmith-bootstrap.path
-systemctl enable keepsmith-openbao-nodectl.path
+systemctl enable keepsmith-nodectl-tls.path
+systemctl enable keepsmith-node-exporter-tls.path
 systemctl enable openbao-logrotate.timer
 
 # Cleanup
 
 rm -f /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
   /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service /tmp/keepsmith-bootstrap.service \
-  /tmp/keepsmith-bootstrap.path /tmp/keepsmith-openbao-nodectl.service /tmp/keepsmith-openbao-nodectl.path \
+  /tmp/keepsmith-bootstrap.path \
+  /tmp/keepsmith-nodectl-tls.service /tmp/keepsmith-nodectl-tls.path \
+  /tmp/keepsmith-node-exporter-tls.service /tmp/keepsmith-node-exporter-tls.path \
+  /tmp/keepsmith-openbao-nodectl.service /tmp/keepsmith-openbao-nodectl.path \
   /tmp/keepsmith-nodectl-sudoers /tmp/logrotate-openbao.conf /tmp/openbao-logrotate.service \
   /tmp/openbao-logrotate.timer

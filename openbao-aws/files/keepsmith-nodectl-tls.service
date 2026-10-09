@@ -1,0 +1,20 @@
+[Unit]
+Description=Prepare TLS material for Keepsmith OpenBao nodectl
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/tmp
+EnvironmentFile=/etc/keepsmith/nodectl-tls.env
+ExecStart=/usr/local/bin/keepsmith-bootstrap nodectl
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/keepsmith/nodectl
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

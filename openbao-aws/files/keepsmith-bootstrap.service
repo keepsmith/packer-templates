@@ -11,4 +11,4 @@ ConditionPathExists=!/var/lib/bootstrap.done
 Type=oneshot
 RemainAfterExit=yes
 # set -a hack to work around EnvironmentFile limitations with multi-line env vars, e.g. PEMs.
-ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/bootstrap.env; set +a; exec /usr/local/bin/keepsmith-bootstrap'
+ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/bootstrap.env; set +a; exec /usr/local/bin/keepsmith-bootstrap openbao'
