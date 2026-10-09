@@ -2,8 +2,8 @@
 Description=Watch for Prometheus node_exporter TLS configuration
 
 [Path]
-PathExists=/etc/keepsmith/node-exporter-tls.env
-Unit=keepsmith-node-exporter-tls.service
+PathExists=/etc/keepsmith/bootstrap-node-exporter.env
+Unit=keepsmith-bootstrap-node-exporter.service
 
 [Install]
 WantedBy=multi-user.target

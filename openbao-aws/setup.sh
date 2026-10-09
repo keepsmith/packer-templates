@@ -8,7 +8,7 @@ export DEBIAN_FRONTEND=noninteractive
 : "${OPENBAO_VERSION:?OPENBAO_VERSION must be set}"
 : "${OPENBAO_DEB_PATH:?OPENBAO_DEB_PATH must be set}"
 : "${BOOTSTRAP_VERSION:?BOOTSTRAP_VERSION must be set}"
-: "${NODECTL_VERSION:?NODECTL_VERSION must be set}"
+: "${OPENBAO_NODECTL_VERSION:?OPENBAO_NODECTL_VERSION must be set}"
 : "${OPENBAO_AUTH_AWS_PLUGIN_VERSION:?OPENBAO_AUTH_AWS_PLUGIN_VERSION must be set}"
 : "${OPENBAO_AUTH_AWS_PLUGIN_SHA256:?OPENBAO_AUTH_AWS_PLUGIN_SHA256 must be set}"
 : "${CRANE_VERSION:?CRANE_VERSION must be set}"
@@ -29,8 +29,8 @@ if [ "$ENVIRONMENT" = "production" ] && [ "$BOOTSTRAP_VERSION" = "latest" ]; the
   exit 1
 fi
 
-if [ "$ENVIRONMENT" = "production" ] && [ "$NODECTL_VERSION" = "latest" ]; then
-  echo "NODECTL_VERSION must be pinned to a released agent tag for production" >&2
+if [ "$ENVIRONMENT" = "production" ] && [ "$OPENBAO_NODECTL_VERSION" = "latest" ]; then
+  echo "OPENBAO_NODECTL_VERSION must be pinned to a released agent tag for production" >&2
   exit 1
 fi
 
@@ -176,32 +176,32 @@ install -m 0755 "$bootstrap_bin" /usr/local/bin/keepsmith-bootstrap
 
 # Install keepsmith-openbao-nodectl and supporting systemd units. See https://github.com/keepsmith/agent.
 #
-# The nodectl process runs as an unprivileged local user with read access to the audit log volumes (for uploading to S3)
-# and limited sudo privileges as defined in keepsmith-nodectl-sudoers.
-nodectl_url="https://${downloads_bucket}.s3.amazonaws.com/releases/openbao-nodectl/keepsmith-openbao-nodectl-linux-amd64-${NODECTL_VERSION}"
-nodectl_bin="$work_dir/keepsmith-openbao-nodectl"
-nodectl_sig="$work_dir/keepsmith-openbao-nodectl.sig"
+# The OpenBao nodectl process runs as an unprivileged local user with read access to the audit log volumes (for uploading
+# to S3) and limited sudo privileges as defined in keepsmith-openbao-nodectl-sudoers.
+openbao_nodectl_url="https://${downloads_bucket}.s3.amazonaws.com/releases/openbao-nodectl/keepsmith-openbao-nodectl-linux-amd64-${OPENBAO_NODECTL_VERSION}"
+openbao_nodectl_bin="$work_dir/keepsmith-openbao-nodectl"
+openbao_nodectl_sig="$work_dir/keepsmith-openbao-nodectl.sig"
 
 curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
-  --output "$nodectl_bin" "$nodectl_url"
+  --output "$openbao_nodectl_bin" "$openbao_nodectl_url"
 curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
-  --output "$nodectl_sig" "${nodectl_url}.sig"
+  --output "$openbao_nodectl_sig" "${openbao_nodectl_url}.sig"
 
-gpg --homedir "$bootstrap_gpg_home" --verify "$nodectl_sig" "$nodectl_bin"
+gpg --homedir "$bootstrap_gpg_home" --verify "$openbao_nodectl_sig" "$openbao_nodectl_bin"
 
-install -m 0755 "$nodectl_bin" /usr/local/bin/keepsmith-openbao-nodectl
+install -m 0755 "$openbao_nodectl_bin" /usr/local/bin/keepsmith-openbao-nodectl
 
-adduser --system --group --no-create-home --shell /usr/sbin/nologin keepsmith-nodectl
-usermod -aG openbao keepsmith-nodectl
+adduser --system --group --no-create-home --shell /usr/sbin/nologin keepsmith-openbao-nodectl
+usermod -aG openbao keepsmith-openbao-nodectl
 
 # Runtime TLS identities are retrieved independently for each service. The preparation units run as root, while these
 # directories allow only the corresponding unprivileged service to read the installed material.
-install -d -o root -g keepsmith-nodectl -m 0750 /etc/keepsmith/nodectl
+install -d -o root -g keepsmith-openbao-nodectl -m 0750 /etc/keepsmith/openbao-nodectl
 install -d -o root -g prometheus -m 0750 /etc/keepsmith/node-exporter
 
 install -D -m 0644 /tmp/logrotate-openbao.conf /etc/keepsmith/logrotate-openbao.conf
-install -D -m 0644 /tmp/keepsmith-nodectl-sudoers /etc/sudoers.d/keepsmith-nodectl
-visudo -c -f /etc/sudoers.d/keepsmith-nodectl
+install -D -m 0644 /tmp/keepsmith-openbao-nodectl-sudoers /etc/sudoers.d/keepsmith-openbao-nodectl
+visudo -c -f /etc/sudoers.d/keepsmith-openbao-nodectl
 
 install -m 0644 /tmp/openbao-logrotate.service /etc/systemd/system/openbao-logrotate.service
 install -m 0644 /tmp/openbao-logrotate.timer /etc/systemd/system/openbao-logrotate.timer
@@ -209,28 +209,28 @@ install -m 0644 /tmp/openbao-logrotate.timer /etc/systemd/system/openbao-logrota
 # Install boot-rime volume mount and bootstrap systemd units.
 install -m 0755 /tmp/keepsmith-mount-volumes /usr/local/bin/keepsmith-mount-volumes
 install -m 0644 /tmp/keepsmith-mount-volumes.service /etc/systemd/system/keepsmith-mount-volumes.service
-install -m 0644 /tmp/keepsmith-bootstrap.service /etc/systemd/system/keepsmith-bootstrap.service
-install -m 0644 /tmp/keepsmith-bootstrap.path /etc/systemd/system/keepsmith-bootstrap.path
-install -m 0644 /tmp/keepsmith-nodectl-tls.service /etc/systemd/system/keepsmith-nodectl-tls.service
-install -m 0644 /tmp/keepsmith-nodectl-tls.path /etc/systemd/system/keepsmith-nodectl-tls.path
-install -m 0644 /tmp/keepsmith-node-exporter-tls.service /etc/systemd/system/keepsmith-node-exporter-tls.service
-install -m 0644 /tmp/keepsmith-node-exporter-tls.path /etc/systemd/system/keepsmith-node-exporter-tls.path
+install -m 0644 /tmp/keepsmith-bootstrap-openbao.service /etc/systemd/system/keepsmith-bootstrap-openbao.service
+install -m 0644 /tmp/keepsmith-bootstrap-openbao.path /etc/systemd/system/keepsmith-bootstrap-openbao.path
+install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.service /etc/systemd/system/keepsmith-bootstrap-openbao-nodectl.service
+install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.path /etc/systemd/system/keepsmith-bootstrap-openbao-nodectl.path
+install -m 0644 /tmp/keepsmith-bootstrap-node-exporter.service /etc/systemd/system/keepsmith-bootstrap-node-exporter.service
+install -m 0644 /tmp/keepsmith-bootstrap-node-exporter.path /etc/systemd/system/keepsmith-bootstrap-node-exporter.path
 install -m 0644 /tmp/keepsmith-openbao-nodectl.service /etc/systemd/system/keepsmith-openbao-nodectl.service
 install -m 0644 /tmp/keepsmith-openbao-nodectl.path /etc/systemd/system/keepsmith-openbao-nodectl.path
 systemctl daemon-reload
 systemctl enable keepsmith-mount-volumes.service
-systemctl enable keepsmith-bootstrap.path
-systemctl enable keepsmith-nodectl-tls.path
-systemctl enable keepsmith-node-exporter-tls.path
+systemctl enable keepsmith-bootstrap-openbao.path
+systemctl enable keepsmith-bootstrap-openbao-nodectl.path
+systemctl enable keepsmith-bootstrap-node-exporter.path
 systemctl enable openbao-logrotate.timer
 
 # Cleanup
 
 rm -f /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
-  /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service /tmp/keepsmith-bootstrap.service \
-  /tmp/keepsmith-bootstrap.path \
-  /tmp/keepsmith-nodectl-tls.service /tmp/keepsmith-nodectl-tls.path \
-  /tmp/keepsmith-node-exporter-tls.service /tmp/keepsmith-node-exporter-tls.path \
+  /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service \
+  /tmp/keepsmith-bootstrap-openbao.service /tmp/keepsmith-bootstrap-openbao.path \
+  /tmp/keepsmith-bootstrap-openbao-nodectl.service /tmp/keepsmith-bootstrap-openbao-nodectl.path \
+  /tmp/keepsmith-bootstrap-node-exporter.service /tmp/keepsmith-bootstrap-node-exporter.path \
   /tmp/keepsmith-openbao-nodectl.service /tmp/keepsmith-openbao-nodectl.path \
-  /tmp/keepsmith-nodectl-sudoers /tmp/logrotate-openbao.conf /tmp/openbao-logrotate.service \
+  /tmp/keepsmith-openbao-nodectl-sudoers /tmp/logrotate-openbao.conf /tmp/openbao-logrotate.service \
   /tmp/openbao-logrotate.timer

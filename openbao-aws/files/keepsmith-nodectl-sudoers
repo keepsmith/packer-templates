@@ -1,2 +1,0 @@
-keepsmith-nodectl ALL=(root) NOPASSWD: /usr/bin/systemctl stop openbao
-keepsmith-nodectl ALL=(root) NOPASSWD: /usr/sbin/logrotate --force --state /var/lib/logrotate/openbao.status /etc/keepsmith/logrotate-openbao.conf

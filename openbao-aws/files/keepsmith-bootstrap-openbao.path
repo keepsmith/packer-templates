@@ -2,8 +2,8 @@
 Description=Watch for Keepsmith bootstrap config and trigger keepsmith-bootstrap
 
 [Path]
-PathExists=/etc/keepsmith/bootstrap.env
-Unit=keepsmith-bootstrap.service
+PathExists=/etc/keepsmith/bootstrap-openbao.env
+Unit=keepsmith-bootstrap-openbao.service
 
 [Install]
 WantedBy=multi-user.target

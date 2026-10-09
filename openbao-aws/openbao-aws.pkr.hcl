@@ -46,7 +46,7 @@ variable "bootstrap_version" {
   default = "latest"
 }
 
-variable "nodectl_version" {
+variable "openbao_nodectl_version" {
   type    = string
   default = "latest"
 }
@@ -123,7 +123,7 @@ build {
       "OPENBAO_VERSION=${var.openbao_version}",
       "OPENBAO_DEB_PATH=${var.openbao_deb_path}",
       "BOOTSTRAP_VERSION=${var.bootstrap_version}",
-      "NODECTL_VERSION=${var.nodectl_version}",
+      "OPENBAO_NODECTL_VERSION=${var.openbao_nodectl_version}",
       "OPENBAO_AUTH_AWS_PLUGIN_VERSION=${var.openbao_auth_aws_plugin_version}",
       "OPENBAO_AUTH_AWS_PLUGIN_SHA256=${var.openbao_auth_aws_plugin_sha256}",
       "CRANE_VERSION=${var.crane_version}",

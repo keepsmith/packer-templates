@@ -7,8 +7,8 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 Environment=HOME=/tmp
-EnvironmentFile=/etc/keepsmith/nodectl-tls.env
-ExecStart=/usr/local/bin/keepsmith-bootstrap nodectl
+EnvironmentFile=/etc/keepsmith/bootstrap-openbao-nodectl.env
+ExecStart=/usr/local/bin/keepsmith-bootstrap openbao-nodectl
 Restart=on-failure
 RestartSec=10s
 UMask=0077
@@ -16,5 +16,5 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/etc/keepsmith/nodectl
+ReadWritePaths=/etc/keepsmith/openbao-nodectl
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

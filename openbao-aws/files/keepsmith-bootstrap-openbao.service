@@ -5,10 +5,10 @@ Description=Run Keepsmith OpenBao bootstrap
 After=keepsmith-mount-volumes.service network-online.target
 Wants=network-online.target
 Requires=keepsmith-mount-volumes.service
-ConditionPathExists=!/var/lib/bootstrap.done
+ConditionPathExists=!/var/lib/keepsmith/bootstrap-openbao.done
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 # set -a hack to work around EnvironmentFile limitations with multi-line env vars, e.g. PEMs.
-ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/bootstrap.env; set +a; exec /usr/local/bin/keepsmith-bootstrap openbao'
+ExecStart=/bin/bash -c 'set -a; . /etc/keepsmith/bootstrap-openbao.env; set +a; exec /usr/local/bin/keepsmith-bootstrap openbao'
