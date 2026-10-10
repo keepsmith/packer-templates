@@ -225,6 +225,7 @@ systemctl enable keepsmith-mount-volumes.service
 systemctl enable keepsmith-bootstrap-openbao.path
 systemctl enable keepsmith-bootstrap-openbao-nodectl.path
 systemctl enable keepsmith-bootstrap-node-exporter.path
+systemctl enable keepsmith-openbao-nodectl.path
 systemctl enable keepsmith-node-exporter.path
 systemctl enable openbao-logrotate.timer
 

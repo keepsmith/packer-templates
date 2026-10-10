@@ -3,9 +3,13 @@ Description=Run Keepsmith OpenBao nodectl
 # keepsmith-bootstrap-openbao.service creates and chowns the audit log directories
 # nodectl reads from; ordering after it (not just keepsmith-mount-volumes.service)
 # avoids racing that setup.
-After=keepsmith-bootstrap-openbao.service network-online.target
+After=keepsmith-bootstrap-openbao.service keepsmith-bootstrap-openbao-nodectl.service network-online.target
 Wants=network-online.target
-Requires=keepsmith-bootstrap-openbao.service
+Requires=keepsmith-bootstrap-openbao.service keepsmith-bootstrap-openbao-nodectl.service
+ConditionPathExists=/etc/keepsmith/openbao-nodectl.env
+ConditionPathExists=/etc/keepsmith/openbao-nodectl/tls/current/tls.crt
+ConditionPathExists=/etc/keepsmith/openbao-nodectl/tls/current/tls.key
+ConditionPathExists=/etc/keepsmith/openbao-nodectl/tls/current/client-ca.crt
 
 [Service]
 Type=simple

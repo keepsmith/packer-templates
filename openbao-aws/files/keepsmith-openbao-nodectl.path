@@ -1,8 +1,8 @@
 [Unit]
-Description=Watch for Keepsmith OpenBao nodectl config and trigger keepsmith-openbao-nodectl
+Description=Watch for Keepsmith OpenBao nodectl runtime TLS material
 
 [Path]
-PathExists=/etc/keepsmith/openbao-nodectl.env
+PathExists=/etc/keepsmith/openbao-nodectl/tls/current/tls.crt
 Unit=keepsmith-openbao-nodectl.service
 
 [Install]
