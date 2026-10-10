@@ -67,10 +67,15 @@ dpkg -i amazon-ssm-agent.deb
 systemctl enable --now amazon-ssm-agent
 rm amazon-ssm-agent.deb amazon-ssm-agent.deb.sig
 
+install -D -m 0644 /tmp/prometheus-node-exporter-keepsmith.conf /etc/systemd/system/prometheus-node-exporter.service.d/keepsmith.conf
+
 # Install keepsmith-agent.service. The binary itself is fetched and verified at boot time.
 install -m 0644 /tmp/keepsmith-agent.service /etc/systemd/system/keepsmith-agent.service
 systemctl daemon-reload
 
 # Cleanup
 
-rm -f /tmp/amazon-time-sync.sources /tmp/amazon-ssm-agent.gpg /tmp/keepsmith-agent.service
+rm -f /tmp/amazon-time-sync.sources \
+  /tmp/amazon-ssm-agent.gpg \
+  /tmp/keepsmith-agent.service \
+  /tmp/prometheus-node-exporter-keepsmith.conf
