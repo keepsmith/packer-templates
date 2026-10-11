@@ -8,8 +8,7 @@ packer {
 }
 
 variable "ami_name" {
-  type    = string
-  default = "keepsmith-agent-base-latest"
+  type = string
 }
 
 variable "ami_regions" {
@@ -31,6 +30,32 @@ variable "environment" {
   }
 }
 
+variable "build_timestamp" {
+  type = string
+}
+
+variable "git_sha" {
+  type = string
+}
+
+variable "image_revision" {
+  type    = string
+  default = ""
+}
+
+locals {
+  build_metadata = {
+    ami_groups      = jsonencode(var.ami_groups)
+    product         = "agent"
+    environment     = var.environment
+    ami_name        = var.ami_name
+    build_timestamp = var.build_timestamp
+    git_sha         = var.git_sha
+    image_revision  = var.image_revision
+    platform        = "linux-amd64"
+  }
+}
+
 source "amazon-ebs" "debian" {
   ami_name    = var.ami_name
   ami_groups  = var.ami_groups
@@ -39,12 +64,9 @@ source "amazon-ebs" "debian" {
   instance_type = "t2.micro"
   region        = "eu-central-1"
 
-  tags = {
+  tags = merge(local.build_metadata, {
     Name = "Keepsmith Agent AMI"
-  }
-
-  force_deregister      = true
-  force_delete_snapshot = true
+  })
 
   source_ami_filter {
     filters = {
@@ -79,6 +101,7 @@ build {
   }
 
   post-processor "manifest" {
-    output = "manifest.json"
+    output      = "manifest.json"
+    custom_data = local.build_metadata
   }
 }

@@ -1,0 +1,17 @@
+all: false
+dir: ../../internal/generated/mocks/
+filename: "{{ .InterfaceName | lower }}_mock.go"
+structname: "{{ .InterfaceName }}"
+force-file-write: true
+formatter: goimports
+formatter-options:
+  goimports:
+    local-prefix: github.com/keepsmith
+log-level: info
+pkgname: mocks
+recursive: false
+template: testify
+packages:
+  github.com/keepsmith/packer-templates/internal/ami:
+    interfaces:
+      EC2Client:

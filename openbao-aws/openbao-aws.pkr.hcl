@@ -8,8 +8,7 @@ packer {
 }
 
 variable "ami_name" {
-  type    = string
-  default = "keepsmith-openbao-latest"
+  type = string
 }
 
 variable "ami_regions" {
@@ -32,13 +31,17 @@ variable "environment" {
 }
 
 variable "openbao_version" {
-  type    = string
-  default = "2.5.5"
+  type = string
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$", var.openbao_version))
+    error_message = "OpenBao version must be a release version without a leading v, e.g. 2.7.1."
+  }
 }
 
 variable "openbao_deb_path" {
   type    = string
-  default = "/download/v2.5.5/openbao_2.5.5_linux_amd64.deb"
+  default = ""
 }
 
 variable "bootstrap_version" {
@@ -73,6 +76,39 @@ variable "crane_sha256" {
   default = "edb74d53fad9a596860f59d1c5d04a43dfb5f441dc71f57060dd0bf39483c833"
 }
 
+variable "build_timestamp" {
+  type = string
+}
+
+variable "git_sha" {
+  type = string
+}
+
+variable "image_revision" {
+  type    = string
+  default = ""
+}
+
+locals {
+  build_metadata = {
+    ami_groups                      = jsonencode(var.ami_groups)
+    product                         = "openbao"
+    environment                     = var.environment
+    ami_name                        = var.ami_name
+    build_timestamp                 = var.build_timestamp
+    git_sha                         = var.git_sha
+    image_revision                  = var.image_revision
+    platform                        = "linux-amd64"
+    openbao_version                 = var.openbao_version
+    bootstrap_version               = var.bootstrap_version
+    openbao_nodectl_version         = var.openbao_nodectl_version
+    openbao_auth_aws_plugin_version = var.openbao_auth_aws_plugin_version
+    openbao_auth_aws_plugin_sha256  = var.openbao_auth_aws_plugin_sha256
+    openbao_deb_path                = local.openbao_deb_path
+  }
+  openbao_deb_path = var.openbao_deb_path != "" ? var.openbao_deb_path : "/download/v${var.openbao_version}/openbao_${var.openbao_version}_linux_amd64.deb"
+}
+
 source "amazon-ebs" "debian" {
   ami_name    = var.ami_name
   ami_groups  = var.ami_groups
@@ -81,12 +117,9 @@ source "amazon-ebs" "debian" {
   instance_type = "t2.micro"
   region        = "eu-central-1"
 
-  tags = {
+  tags = merge(local.build_metadata, {
     Name = "Keepsmith OpenBao AMI"
-  }
-
-  force_deregister      = true
-  force_delete_snapshot = true
+  })
 
   source_ami_filter {
     filters = {
@@ -121,7 +154,7 @@ build {
       "HOME=/root",
       "ENVIRONMENT=${var.environment}",
       "OPENBAO_VERSION=${var.openbao_version}",
-      "OPENBAO_DEB_PATH=${var.openbao_deb_path}",
+      "OPENBAO_DEB_PATH=${local.openbao_deb_path}",
       "BOOTSTRAP_VERSION=${var.bootstrap_version}",
       "OPENBAO_NODECTL_VERSION=${var.openbao_nodectl_version}",
       "OPENBAO_AUTH_AWS_PLUGIN_VERSION=${var.openbao_auth_aws_plugin_version}",
@@ -134,6 +167,7 @@ build {
   }
 
   post-processor "manifest" {
-    output = "manifest.json"
+    output      = "manifest.json"
+    custom_data = local.build_metadata
   }
 }

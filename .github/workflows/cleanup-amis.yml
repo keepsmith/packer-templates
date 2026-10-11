@@ -15,7 +15,7 @@ on:
         options: [staging, development]
         required: true
       keep:
-        description: Number of most recent AMIs to keep per region
+        description: AMIs to keep per region and template
         required: true
         default: "2"
       apply:
@@ -44,59 +44,37 @@ jobs:
   cleanup:
     name: Cleanup AMIs
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: ami-${{ inputs.template }}-${{ inputs.environment }}
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
       - name: Configure AWS credentials (staging)
         if: inputs.environment == 'staging'
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
         with:
           aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-west-1
+          aws-region: eu-central-1
       - name: Configure AWS credentials (development)
         if: inputs.environment == 'development'
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
         with:
           aws-access-key-id: ${{ secrets.DEVELOPMENT_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.DEVELOPMENT_AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-west-1
-      - name: Set regions
-        run: |
-          case "${{ inputs.environment }}" in
-            staging)     echo 'AMI_REGIONS=${{ vars.STAGING_AMI_REGIONS }}'     >> "$GITHUB_ENV" ;;
-            development) echo 'AMI_REGIONS=${{ vars.DEVELOPMENT_AMI_REGIONS }}' >> "$GITHUB_ENV" ;;
-          esac
+          aws-region: eu-central-1
       - name: Cleanup
-        run: |
-          for region in $(jq -r '.[]' <<< "$AMI_REGIONS"); do
-            echo "=== ${region} ==="
-            mapfile -t images < <(aws ec2 describe-images \
-              --region "$region" \
-              --owners self \
-              --filters "Name=name,Values=keepsmith-${{ inputs.template }}-${{ inputs.environment }}-*" \
-              --query 'sort_by(Images, &CreationDate)[].[ImageId,Name,CreationDate]' \
-              --output text | tac)
-
-            i=0
-            for line in "${images[@]}"; do
-              i=$((i + 1))
-              read -r image_id name created <<< "$line"
-
-              if [ "$i" -le "${{ inputs.keep }}" ]; then
-                echo "keep   ${image_id} ${name} ${created}"
-                continue
-              fi
-
-              echo "delete ${image_id} ${name} ${created}"
-              if [ "${{ inputs.apply }}" = "true" ]; then
-                snapshots=$(aws ec2 describe-images --region "$region" --image-ids "$image_id" \
-                  --query 'Images[0].BlockDeviceMappings[].Ebs.SnapshotId' --output text)
-                aws ec2 deregister-image --region "$region" --image-id "$image_id"
-                for snapshot in $snapshots; do
-                  [ "$snapshot" = "None" ] && continue
-                  aws ec2 delete-snapshot --region "$region" --snapshot-id "$snapshot"
-                done
-              fi
-            done
-          done
         env:
-          AMI_REGIONS: ${{ env.AMI_REGIONS }}
+          TEMPLATE: ${{ inputs.template }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          STAGING_AMI_REGIONS: ${{ vars.STAGING_AMI_REGIONS }}
+          DEVELOPMENT_AMI_REGIONS: ${{ vars.DEVELOPMENT_AMI_REGIONS }}
+          KEEP: ${{ inputs.keep }}
+          APPLY: ${{ inputs.apply }}
+        run: go run ./cmd/ami cleanup

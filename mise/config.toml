@@ -1,3 +1,28 @@
 [tools]
 packer = "1.16"
 shellcheck = "latest"
+golangci-lint = "2.14.0"
+mockery = "latest"
+
+[tasks.test]
+description = "Run tests"
+dir = "{{config_root}}"
+run = "go test ./..."
+alias = "t"
+
+[tasks.test_ci]
+description = "Run tests in CI"
+dir = "{{config_root}}"
+run = "go test -count 1 -race ./..."
+
+[tasks.lint]
+description = "Run Go linter"
+dir = "{{config_root}}"
+run = "golangci-lint run"
+alias = "l"
+
+[tasks.generate]
+description = "Generate code"
+dir = "{{config_root}}"
+run = "go generate ./..."
+alias = "g"

@@ -3,8 +3,8 @@ name: Release
 on:
   push:
     tags:
-      - "openbao-v[0-9]+.[0-9]+.[0-9]+"
-      - "agent-v[0-9]+.[0-9]+.[0-9]+"
+      - "openbao-*-r[1-9]*"
+      - "agent-r[1-9]*"
 
 permissions:
   contents: write
@@ -14,59 +14,34 @@ jobs:
     name: Release AMI
     runs-on: ubuntu-latest
     environment: production
+    env:
+      ENVIRONMENT: production
+      RELEASE_TAG: ${{ github.ref_name }}
+    concurrency:
+      group: ami-release-${{ github.ref_name }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
       - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
-      - name: Set template and AMI name
-        run: |
-          template="${GITHUB_REF_NAME%%-v*}"
-          version="v${GITHUB_REF_NAME#*-v}"
-          echo "TEMPLATE=${template}-aws" >> "$GITHUB_ENV"
-          echo "AMI_NAME=keepsmith-${template}-${version}" >> "$GITHUB_ENV"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
         with:
           aws-access-key-id: ${{ secrets.PRODUCTION_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.PRODUCTION_AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-west-1
-      - name: Validate
-        working-directory: ${{ env.TEMPLATE }}
-        run: packer init . && packer validate .
+          aws-region: eu-central-1
+      - name: Validate and build
         env:
-          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
           PKR_VAR_ami_regions: ${{ vars.PRODUCTION_AMI_REGIONS }}
           PKR_VAR_ami_groups: ${{ vars.PRODUCTION_AMI_GROUPS }}
-          PKR_VAR_environment: production
           PKR_VAR_bootstrap_version: ${{ vars.PRODUCTION_BOOTSTRAP_VERSION }}
-      - name: Build
-        working-directory: ${{ env.TEMPLATE }}
-        run: packer build .
-        env:
-          PKR_VAR_ami_name: ${{ env.AMI_NAME }}
-          PKR_VAR_ami_regions: ${{ vars.PRODUCTION_AMI_REGIONS }}
-          PKR_VAR_ami_groups: ${{ vars.PRODUCTION_AMI_GROUPS }}
-          PKR_VAR_environment: production
-          PKR_VAR_bootstrap_version: ${{ vars.PRODUCTION_BOOTSTRAP_VERSION }}
-      - name: Write release notes
-        run: |
-          {
-            echo "AMI: ${AMI_NAME}"
-            echo
-            echo "Regions:"
-            IFS=',' read -ra PAIRS <<< "$(jq -r '.builds[0].artifact_id' "${TEMPLATE}/manifest.json")"
-            for pair in "${PAIRS[@]}"; do
-              echo "  ${pair%%:*}: ${pair##*:}"
-            done
-            echo
-            echo "Groups: ${AMI_GROUPS}"
-          } > release-notes.md
-        env:
-          AMI_GROUPS: ${{ vars.PRODUCTION_AMI_GROUPS }}
+          PKR_VAR_openbao_nodectl_version: ${{ vars.PRODUCTION_OPENBAO_NODECTL_VERSION }}
+        run: go run ./cmd/ami build
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
-            --notes-file release-notes.md \
-            "${TEMPLATE}/manifest.json"
+        run: go run ./cmd/ami publish

@@ -4,7 +4,7 @@
 set -euo pipefail
 
 template=
-keep=2
+keep=1
 apply=true
 workflow_ref=main
 

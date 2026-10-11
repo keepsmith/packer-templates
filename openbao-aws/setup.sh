@@ -124,6 +124,11 @@ echo 'exit 101' > /usr/sbin/policy-rc.d
 chmod +x /usr/sbin/policy-rc.d
 
 apt-get -o DPkg::Lock::Timeout=300 install -y "$deb"
+installed_version="$(/usr/bin/bao version | awk '{print $2}')"
+if [ "$installed_version" != "v${OPENBAO_VERSION}" ]; then
+  echo "Installed OpenBao version $installed_version does not match $OPENBAO_VERSION" >&2
+  exit 1
+fi
 rm -f /usr/sbin/policy-rc.d
 
 systemctl disable openbao
