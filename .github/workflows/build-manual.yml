@@ -18,8 +18,8 @@ on:
         description: Branch or SHA to build
         required: true
         default: main
-      openbao_version:
-        description: OpenBao version (e.g. "2.7.1")
+      software_version:
+        description: Software version (e.g. "2.7.1")
         type: string
         required: false
 
@@ -34,7 +34,7 @@ jobs:
     env:
       TEMPLATE: ${{ inputs.template }}
       ENVIRONMENT: ${{ inputs.environment }}
-      OPENBAO_VERSION: ${{ inputs.openbao_version }}
+      SOFTWARE_VERSION: ${{ inputs.software_version }}
       PKR_VAR_ami_regions: ${{ inputs.environment == 'staging' && vars.STAGING_AMI_REGIONS || vars.DEVELOPMENT_AMI_REGIONS }}
       PKR_VAR_ami_groups: ${{ inputs.environment == 'staging' && vars.STAGING_AMI_GROUPS || vars.DEVELOPMENT_AMI_GROUPS }}
     concurrency:

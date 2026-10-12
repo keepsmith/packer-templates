@@ -21,12 +21,12 @@ func TestBuilder(t *testing.T) {
 			builder:  productionBuilder(t, "openbao-2.7.1-r1", "abcd123"),
 			wantName: "keepsmith-openbao-2.7.1-r1-linux-amd64",
 			wantVars: map[string]string{
-				"ami_name":        "keepsmith-openbao-2.7.1-r1-linux-amd64",
-				"environment":     "production",
-				"build_timestamp": "20261001T123013Z",
-				"git_sha":         "abcd123",
-				"image_revision":  "1",
-				"openbao_version": "2.7.1",
+				"ami_name":         "keepsmith-openbao-2.7.1-r1-linux-amd64",
+				"environment":      "production",
+				"build_timestamp":  "20261001T123013Z",
+				"git_sha":          "abcd123",
+				"image_revision":   "1",
+				"software_version": "2.7.1",
 			},
 		},
 		{
@@ -46,11 +46,11 @@ func TestBuilder(t *testing.T) {
 			builder:  nonProductionOpenBaoBuilder(t, "staging", "2.7.0", "abcd123"),
 			wantName: "keepsmith-openbao-2.7.0-staging-20261001T123013Z.abcd123-linux-amd64",
 			wantVars: map[string]string{
-				"ami_name":        "keepsmith-openbao-2.7.0-staging-20261001T123013Z.abcd123-linux-amd64",
-				"environment":     "staging",
-				"build_timestamp": "20261001T123013Z",
-				"git_sha":         "abcd123",
-				"openbao_version": "2.7.0",
+				"ami_name":         "keepsmith-openbao-2.7.0-staging-20261001T123013Z.abcd123-linux-amd64",
+				"environment":      "staging",
+				"build_timestamp":  "20261001T123013Z",
+				"git_sha":          "abcd123",
+				"software_version": "2.7.0",
 			},
 		},
 		{
@@ -69,11 +69,11 @@ func TestBuilder(t *testing.T) {
 			builder:  nonProductionOpenBaoBuilder(t, "development", "2.7.0", "abcd123"),
 			wantName: "keepsmith-openbao-2.7.0-development-20261001T123013Z.abcd123-linux-amd64",
 			wantVars: map[string]string{
-				"ami_name":        "keepsmith-openbao-2.7.0-development-20261001T123013Z.abcd123-linux-amd64",
-				"environment":     "development",
-				"build_timestamp": "20261001T123013Z",
-				"git_sha":         "abcd123",
-				"openbao_version": "2.7.0",
+				"ami_name":         "keepsmith-openbao-2.7.0-development-20261001T123013Z.abcd123-linux-amd64",
+				"environment":      "development",
+				"build_timestamp":  "20261001T123013Z",
+				"git_sha":          "abcd123",
+				"software_version": "2.7.0",
 			},
 		},
 		{
@@ -108,10 +108,10 @@ func productionBuilder(t *testing.T, tag, gitSHA string) *ami.Builder {
 	return builder
 }
 
-func nonProductionOpenBaoBuilder(t *testing.T, environment, openBaoVersion, gitSHA string) *ami.Builder {
+func nonProductionOpenBaoBuilder(t *testing.T, environment, softwareVersion, gitSHA string) *ami.Builder {
 	t.Helper()
 
-	builder, err := ami.NewNonProductionOpenBaoBuilder(environment, openBaoVersion, gitSHA, timestamp)
+	builder, err := ami.NewNonProductionOpenBaoBuilder(environment, softwareVersion, gitSHA, timestamp)
 	require.NoError(t, err)
 
 	return builder

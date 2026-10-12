@@ -30,12 +30,12 @@ variable "environment" {
   }
 }
 
-variable "openbao_version" {
+variable "software_version" {
   type = string
 
   validation {
-    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$", var.openbao_version))
-    error_message = "OpenBao version must be a release version without a leading v, e.g. 2.7.1."
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$", var.software_version))
+    error_message = "Software version must be a release version without a leading v, e.g. 2.7.1."
   }
 }
 
@@ -99,14 +99,14 @@ locals {
     git_sha                         = var.git_sha
     image_revision                  = var.image_revision
     platform                        = "linux-amd64"
-    openbao_version                 = var.openbao_version
+    software_version                = var.software_version
     bootstrap_version               = var.bootstrap_version
     openbao_nodectl_version         = var.openbao_nodectl_version
     openbao_auth_aws_plugin_version = var.openbao_auth_aws_plugin_version
     openbao_auth_aws_plugin_sha256  = var.openbao_auth_aws_plugin_sha256
     openbao_deb_path                = local.openbao_deb_path
   }
-  openbao_deb_path = var.openbao_deb_path != "" ? var.openbao_deb_path : "/download/v${var.openbao_version}/openbao_${var.openbao_version}_linux_amd64.deb"
+  openbao_deb_path = var.openbao_deb_path != "" ? var.openbao_deb_path : "/download/v${var.software_version}/openbao_${var.software_version}_linux_amd64.deb"
 }
 
 source "amazon-ebs" "debian" {
@@ -153,7 +153,7 @@ build {
     environment_vars = [
       "HOME=/root",
       "ENVIRONMENT=${var.environment}",
-      "OPENBAO_VERSION=${var.openbao_version}",
+      "OPENBAO_VERSION=${var.software_version}",
       "OPENBAO_DEB_PATH=${local.openbao_deb_path}",
       "BOOTSTRAP_VERSION=${var.bootstrap_version}",
       "OPENBAO_NODECTL_VERSION=${var.openbao_nodectl_version}",

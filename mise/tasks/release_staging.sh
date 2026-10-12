@@ -28,4 +28,4 @@ done
 if [ "$template" = openbao ]; then
   : "${openbao_version:?--openbao-version=VERSION is required for OpenBao}"
 fi
-gh workflow run build-manual.yml --ref "$workflow_ref" -f "template=${template}" -f environment=staging -f "ref=${ref}" -f "openbao_version=$openbao_version"
+gh workflow run build-manual.yml --ref "$workflow_ref" -f "template=${template}" -f environment=staging -f "ref=${ref}" -f "software_version=$openbao_version"

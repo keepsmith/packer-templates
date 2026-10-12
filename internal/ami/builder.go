@@ -8,15 +8,15 @@ import (
 
 // Builder prepares an AMI build.
 type Builder struct {
-	template       string
-	environment    string
-	openBaoVersion string // zero value for agent
-	revision       string // zero value for non-production builds
-	gitSHA         string
-	timestamp      string
+	template        string
+	environment     string
+	softwareVersion string // zero value for agent
+	revision        string // zero value for non-production builds
+	gitSHA          string
+	timestamp       string
 }
 
-var openBaoVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$`)
+var softwareVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$`)
 var openBaoTagPattern = regexp.MustCompile(`^openbao-(.+)-r([1-9][0-9]*)$`)
 var agentTagPattern = regexp.MustCompile(`^agent-r([1-9][0-9]*)$`)
 
@@ -26,14 +26,14 @@ const timestampFormat = "20060102T150405Z"
 
 // NewProductionBuilder creates a new Builder from a git tag.
 func NewProductionBuilder(tag string, gitSHA string, timestamp time.Time) (*Builder, error) {
-	if match := openBaoTagPattern.FindStringSubmatch(tag); match != nil && openBaoVersionPattern.MatchString(match[1]) {
+	if match := openBaoTagPattern.FindStringSubmatch(tag); match != nil && softwareVersionPattern.MatchString(match[1]) {
 		return &Builder{
-			template:       "openbao",
-			environment:    "production",
-			openBaoVersion: match[1],
-			revision:       match[2],
-			gitSHA:         gitSHA,
-			timestamp:      timestamp.Format(timestampFormat),
+			template:        "openbao",
+			environment:     "production",
+			softwareVersion: match[1],
+			revision:        match[2],
+			gitSHA:          gitSHA,
+			timestamp:       timestamp.Format(timestampFormat),
 		}, nil
 	}
 
@@ -52,21 +52,21 @@ func NewProductionBuilder(tag string, gitSHA string, timestamp time.Time) (*Buil
 
 // NewNonProductionOpenBaoBuilder creates a new OpenBao Builder from the
 // specified parameters.
-func NewNonProductionOpenBaoBuilder(environment, openBaoVersion, gitSHA string, timestamp time.Time) (*Builder, error) {
+func NewNonProductionOpenBaoBuilder(environment, softwareVersion, gitSHA string, timestamp time.Time) (*Builder, error) {
 	if environment != "staging" && environment != "development" {
 		return nil, fmt.Errorf("invalid environment: %q", environment)
 	}
 
-	if !openBaoVersionPattern.MatchString(openBaoVersion) {
-		return nil, fmt.Errorf("invalid OpenBao version: %q", openBaoVersion)
+	if !softwareVersionPattern.MatchString(softwareVersion) {
+		return nil, fmt.Errorf("invalid software version: %q", softwareVersion)
 	}
 
 	return &Builder{
-		template:       "openbao",
-		environment:    environment,
-		openBaoVersion: openBaoVersion,
-		gitSHA:         gitSHA,
-		timestamp:      timestamp.Format(timestampFormat),
+		template:        "openbao",
+		environment:     environment,
+		softwareVersion: softwareVersion,
+		gitSHA:          gitSHA,
+		timestamp:       timestamp.Format(timestampFormat),
 	}, nil
 }
 
@@ -105,9 +105,9 @@ func (b *Builder) AMIName() string {
 func (b *Builder) openBaoAMIName() string {
 	switch b.environment {
 	case "production":
-		return fmt.Sprintf("%s-openbao-%s-r%s-%s", namePrefix, b.openBaoVersion, b.revision, nameSuffix)
+		return fmt.Sprintf("%s-openbao-%s-r%s-%s", namePrefix, b.softwareVersion, b.revision, nameSuffix)
 	case "staging", "development":
-		return fmt.Sprintf("%s-openbao-%s-%s-%s.%s-%s", namePrefix, b.openBaoVersion, b.environment, b.timestamp, b.gitSHA, nameSuffix)
+		return fmt.Sprintf("%s-openbao-%s-%s-%s.%s-%s", namePrefix, b.softwareVersion, b.environment, b.timestamp, b.gitSHA, nameSuffix)
 	default:
 		panic("unexpected environment: " + b.environment)
 	}
@@ -138,7 +138,7 @@ func (b *Builder) Variables() map[string]string {
 	}
 
 	if b.template == "openbao" {
-		variables["openbao_version"] = b.openBaoVersion
+		variables["software_version"] = b.softwareVersion
 	}
 
 	return variables

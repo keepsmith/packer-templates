@@ -30,7 +30,7 @@ func build(ctx context.Context) error {
 		template := os.Getenv("TEMPLATE")
 		switch template {
 		case "openbao":
-			builder, err = ami.NewNonProductionOpenBaoBuilder(environment, os.Getenv("OPENBAO_VERSION"), sha, timestamp)
+			builder, err = ami.NewNonProductionOpenBaoBuilder(environment, os.Getenv("SOFTWARE_VERSION"), sha, timestamp)
 		case "agent":
 			builder, err = ami.NewNonProductionAgentBuilder(environment, sha, timestamp)
 		default:
