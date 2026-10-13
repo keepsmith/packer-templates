@@ -64,6 +64,16 @@ variable "openbao_auth_aws_plugin_sha256" {
   default = "7a77057e62973c1aae6035f52110e3302605a47b622756d954915b7b55eca10c"
 }
 
+variable "openbao_kms_aws_plugin_version" {
+  type    = string
+  default = "v0.1.0"
+}
+
+variable "openbao_kms_aws_plugin_sha256" {
+  type    = string
+  default = "fa332cf1863a948d4b166ed9acb7da1608fb1dffbde4425626d787424fda5a05"
+}
+
 # Build-time only
 variable "crane_version" {
   type    = string
@@ -104,6 +114,8 @@ locals {
     openbao_nodectl_version         = var.openbao_nodectl_version
     openbao_auth_aws_plugin_version = var.openbao_auth_aws_plugin_version
     openbao_auth_aws_plugin_sha256  = var.openbao_auth_aws_plugin_sha256
+    openbao_kms_aws_plugin_version  = var.openbao_kms_aws_plugin_version
+    openbao_kms_aws_plugin_sha256   = var.openbao_kms_aws_plugin_sha256
     openbao_deb_path                = local.openbao_deb_path
   }
   openbao_deb_path = var.openbao_deb_path != "" ? var.openbao_deb_path : "/download/v${var.software_version}/openbao_${var.software_version}_linux_amd64.deb"
@@ -159,6 +171,8 @@ build {
       "OPENBAO_NODECTL_VERSION=${var.openbao_nodectl_version}",
       "OPENBAO_AUTH_AWS_PLUGIN_VERSION=${var.openbao_auth_aws_plugin_version}",
       "OPENBAO_AUTH_AWS_PLUGIN_SHA256=${var.openbao_auth_aws_plugin_sha256}",
+      "OPENBAO_KMS_AWS_PLUGIN_VERSION=${var.openbao_kms_aws_plugin_version}",
+      "OPENBAO_KMS_AWS_PLUGIN_SHA256=${var.openbao_kms_aws_plugin_sha256}",
       "CRANE_VERSION=${var.crane_version}",
       "CRANE_SHA256=${var.crane_sha256}",
     ]

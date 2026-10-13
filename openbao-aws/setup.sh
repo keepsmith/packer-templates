@@ -11,6 +11,8 @@ export DEBIAN_FRONTEND=noninteractive
 : "${OPENBAO_NODECTL_VERSION:?OPENBAO_NODECTL_VERSION must be set}"
 : "${OPENBAO_AUTH_AWS_PLUGIN_VERSION:?OPENBAO_AUTH_AWS_PLUGIN_VERSION must be set}"
 : "${OPENBAO_AUTH_AWS_PLUGIN_SHA256:?OPENBAO_AUTH_AWS_PLUGIN_SHA256 must be set}"
+: "${OPENBAO_KMS_AWS_PLUGIN_VERSION:?OPENBAO_KMS_AWS_PLUGIN_VERSION must be set}"
+: "${OPENBAO_KMS_AWS_PLUGIN_SHA256:?OPENBAO_KMS_AWS_PLUGIN_SHA256 must be set}"
 : "${CRANE_VERSION:?CRANE_VERSION must be set}"
 : "${CRANE_SHA256:?CRANE_SHA256 must be set}"
 
@@ -161,6 +163,24 @@ plugin_cache_dir="/opt/keepsmith/plugins/.oci-cache/auth-aws/${plugin_sha256_pre
 install -D -m 0755 "$plugin_bin" "${plugin_cache_dir}/openbao-plugin-auth-aws"
 ln -s ".oci-cache/auth-aws/${plugin_sha256_prefix}/openbao-plugin-auth-aws" \
   "/opt/keepsmith/plugins/auth-aws-${OPENBAO_AUTH_AWS_PLUGIN_VERSION}"
+
+# Install the AWS KMS seal plugin, outside of /opt/openbao. This is also copied at runtime.
+kms_plugin_bin="$work_dir/openbao-plugin-kms-aws"
+"$work_dir/crane" export --platform linux/amd64 \
+  "ghcr.io/openbao/openbao-plugin-kms-aws:${OPENBAO_KMS_AWS_PLUGIN_VERSION}" - \
+  | tar -xO openbao-plugin-kms-aws > "$kms_plugin_bin"
+
+kms_plugin_actual_sha256="$(sha256sum "$kms_plugin_bin" | cut -d' ' -f1)"
+if [ "$kms_plugin_actual_sha256" != "$OPENBAO_KMS_AWS_PLUGIN_SHA256" ]; then
+  echo "openbao-plugin-kms-aws sha256 mismatch: got $kms_plugin_actual_sha256, want $OPENBAO_KMS_AWS_PLUGIN_SHA256" >&2
+  exit 1
+fi
+
+kms_plugin_sha256_prefix="${OPENBAO_KMS_AWS_PLUGIN_SHA256:0:8}"
+kms_plugin_cache_dir="/opt/keepsmith/plugins/.oci-cache/kms-awskms/${kms_plugin_sha256_prefix}"
+install -D -m 0755 "$kms_plugin_bin" "${kms_plugin_cache_dir}/openbao-plugin-kms-aws"
+ln -s ".oci-cache/kms-awskms/${kms_plugin_sha256_prefix}/openbao-plugin-kms-aws" \
+  "/opt/keepsmith/plugins/kms-awskms-${OPENBAO_KMS_AWS_PLUGIN_VERSION}"
 
 # Install keepsmith-bootstrap. See https://github.com/keepsmith/agent.
 bootstrap_url="https://${downloads_bucket}.s3.amazonaws.com/releases/bootstrap/keepsmith-bootstrap-linux-amd64-${BOOTSTRAP_VERSION}"
