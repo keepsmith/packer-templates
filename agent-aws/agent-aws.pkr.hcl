@@ -44,16 +44,17 @@ variable "image_revision" {
 }
 
 locals {
-  build_metadata = {
+  revision_metadata = var.image_revision == "" ? {} : { image_revision = var.image_revision }
+
+  build_metadata = merge({
     ami_groups      = jsonencode(var.ami_groups)
     product         = "agent"
     environment     = var.environment
     ami_name        = var.ami_name
     build_timestamp = var.build_timestamp
     git_sha         = var.git_sha
-    image_revision  = var.image_revision
     platform        = "linux-amd64"
-  }
+  }, local.revision_metadata)
 }
 
 source "amazon-ebs" "debian" {

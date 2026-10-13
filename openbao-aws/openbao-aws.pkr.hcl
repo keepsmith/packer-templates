@@ -100,14 +100,15 @@ variable "image_revision" {
 }
 
 locals {
-  build_metadata = {
+  revision_metadata = var.image_revision == "" ? {} : { image_revision = var.image_revision }
+
+  build_metadata = merge({
     ami_groups                      = jsonencode(var.ami_groups)
     product                         = "openbao"
     environment                     = var.environment
     ami_name                        = var.ami_name
     build_timestamp                 = var.build_timestamp
     git_sha                         = var.git_sha
-    image_revision                  = var.image_revision
     platform                        = "linux-amd64"
     software_version                = var.software_version
     bootstrap_version               = var.bootstrap_version
@@ -117,7 +118,7 @@ locals {
     openbao_kms_aws_plugin_version  = var.openbao_kms_aws_plugin_version
     openbao_kms_aws_plugin_sha256   = var.openbao_kms_aws_plugin_sha256
     openbao_deb_path                = local.openbao_deb_path
-  }
+  }, local.revision_metadata)
   openbao_deb_path = var.openbao_deb_path != "" ? var.openbao_deb_path : "/download/v${var.software_version}/openbao_${var.software_version}_linux_amd64.deb"
 }
 
