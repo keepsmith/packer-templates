@@ -1,2 +1,3 @@
 keepsmith-openbao-nodectl ALL=(root) NOPASSWD: /usr/bin/systemctl stop openbao
+keepsmith-openbao-nodectl ALL=(root) NOPASSWD: /usr/sbin/nft destroy table inet keepsmith_openbao_api_gate
 keepsmith-openbao-nodectl ALL=(root) NOPASSWD: /usr/sbin/logrotate --force --state /var/lib/logrotate/openbao.status /etc/keepsmith/logrotate-openbao.conf

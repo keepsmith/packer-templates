@@ -51,6 +51,7 @@ apt-get install -y --no-install-recommends \
   gnupg \
   jq \
   logrotate \
+  nftables \
   prometheus-node-exporter \
   unzip
 
@@ -237,6 +238,8 @@ install -m 0755 /tmp/keepsmith-mount-volumes /usr/local/bin/keepsmith-mount-volu
 install -m 0644 /tmp/keepsmith-mount-volumes.service /etc/systemd/system/keepsmith-mount-volumes.service
 install -m 0644 /tmp/keepsmith-bootstrap-openbao.service /etc/systemd/system/keepsmith-bootstrap-openbao.service
 install -m 0644 /tmp/keepsmith-bootstrap-openbao.path /etc/systemd/system/keepsmith-bootstrap-openbao.path
+install -m 0644 /tmp/openbao-api-gate.nft /etc/keepsmith/openbao-api-gate.nft
+install -D -m 0644 /tmp/openbao-api-gate.conf /etc/systemd/system/openbao.service.d/api-gate.conf
 install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.service /etc/systemd/system/keepsmith-bootstrap-openbao-nodectl.service
 install -m 0644 /tmp/keepsmith-bootstrap-openbao-nodectl.path /etc/systemd/system/keepsmith-bootstrap-openbao-nodectl.path
 install -m 0644 /tmp/keepsmith-bootstrap-node-exporter.service /etc/systemd/system/keepsmith-bootstrap-node-exporter.service
@@ -259,6 +262,7 @@ systemctl enable openbao-logrotate.timer
 rm -f /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
   /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service \
   /tmp/keepsmith-bootstrap-openbao.service /tmp/keepsmith-bootstrap-openbao.path \
+  /tmp/openbao-api-gate.nft /tmp/openbao-api-gate.conf \
   /tmp/keepsmith-bootstrap-openbao-nodectl.service /tmp/keepsmith-bootstrap-openbao-nodectl.path \
   /tmp/keepsmith-bootstrap-node-exporter.service /tmp/keepsmith-bootstrap-node-exporter.path \
   /tmp/keepsmith-node-exporter.path /tmp/node-exporter-web-config.yml \
