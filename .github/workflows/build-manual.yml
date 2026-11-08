@@ -74,6 +74,6 @@ jobs:
     with:
       template: ${{ inputs.template }}
       environment: ${{ inputs.environment }}
-      keep: "2"
+      keep: "3"
       apply: true
     secrets: inherit
