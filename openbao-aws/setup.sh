@@ -218,6 +218,12 @@ gpg --homedir "$bootstrap_gpg_home" --verify "$openbao_nodectl_sig" "$openbao_no
 
 install -m 0755 "$openbao_nodectl_bin" /usr/local/bin/keepsmith-openbao-nodectl
 
+curl --retry 5 --retry-delay 5 --retry-all-errors --fail --silent --show-error --location \
+  --output "$work_dir/agent-notices.txt" \
+  "https://${downloads_bucket}.s3.amazonaws.com/releases/${BOOTSTRAP_VERSION}/THIRD_PARTY_NOTICES.txt"
+install -D -m 0644 "$work_dir/agent-notices.txt" \
+  /usr/share/doc/keepsmith/agent/THIRD_PARTY_NOTICES.txt
+
 adduser --system --group --no-create-home --shell /usr/sbin/nologin keepsmith-openbao-nodectl
 usermod -aG openbao keepsmith-openbao-nodectl
 
@@ -258,9 +264,11 @@ systemctl enable keepsmith-openbao-nodectl.path
 systemctl enable keepsmith-node-exporter.path
 systemctl enable openbao-logrotate.timer
 
+install -D -m 0644 /tmp/THIRD_PARTY_NOTICES.txt /usr/share/doc/keepsmith/THIRD_PARTY_NOTICES.txt
+
 # Cleanup
 
-rm -f /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
+rm -f /tmp/THIRD_PARTY_NOTICES.txt /tmp/openbao.asc /tmp/bootstrap.asc /tmp/amazon-ssm-agent.gpg \
   /tmp/keepsmith-mount-volumes /tmp/keepsmith-mount-volumes.service \
   /tmp/keepsmith-bootstrap-openbao.service /tmp/keepsmith-bootstrap-openbao.path \
   /tmp/openbao-api-gate.nft /tmp/openbao-api-gate.conf \
