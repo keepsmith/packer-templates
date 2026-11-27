@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 name: Cleanup AMIs
 run-name: Cleanup AMIs (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.apply && 'apply' || 'dry run' }})
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 [Unit]
 Description=Run Keepsmith OpenBao nodectl
 # keepsmith-bootstrap-openbao.service creates and chowns the audit log directories

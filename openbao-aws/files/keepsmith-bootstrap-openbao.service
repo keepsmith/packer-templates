@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 [Unit]
 Description=Run Keepsmith OpenBao bootstrap
 # No WantedBy=multi-user.target because EC2 cloud-init does not guarantee to run userdata scripts until late in the

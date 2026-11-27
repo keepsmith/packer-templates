@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 name: Build (manual)
 run-name: Build (${{ inputs.template }}, ${{ inputs.environment }}, ${{ inputs.ref }}, manual)
 

@@ -12,6 +12,10 @@ Each template lives in its own directory, e.g. `openbao-aws/` and `agent-aws/`, 
 
 To report a security vulnerability to Keepsmith, see [Security](https://www.keepsmith.io/security).
 
+## License
+
+[Mozilla Public License 2.0](LICENSE)
+
 ## Contact
 
 You can reach us via support at keepsmith.io.

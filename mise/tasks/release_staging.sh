@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Trigger a manual staging AMI build"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

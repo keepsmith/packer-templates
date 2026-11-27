@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 [Unit]
 Description=Bootstrap Prometheus node_exporter
 After=network-online.target

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Trigger a development AMI cleanup (applies unless --dry-run is passed)"
+# SPDX-License-Identifier: MPL-2.0
 
 set -euo pipefail
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 destroy table inet keepsmith_openbao_api_gate
 add table inet keepsmith_openbao_api_gate
 add chain inet keepsmith_openbao_api_gate input { type filter hook input priority -10; policy accept; }
