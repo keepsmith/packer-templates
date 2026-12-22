@@ -10,7 +10,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/keepsmith/packer-templates/internal/ami"
 )
 
 type packerManifest struct {
@@ -86,5 +89,23 @@ func publish(ctx context.Context) error {
 		return fmt.Errorf("close file: %w", err)
 	}
 
-	return command(ctx, "", "gh", "release", "create", tag, "--verify-tag", "--title", tag, "--latest=false", "--notes-file", notesFile.Name(), manifestPath)
+	latest, err := shouldMarkLatest(ctx, tag)
+	if err != nil {
+		return err
+	}
+
+	return command(ctx, "", "gh", "release", "create", tag, "--verify-tag", "--title", tag, "--latest="+strconv.FormatBool(latest), "--notes-file", notesFile.Name(), manifestPath)
+}
+
+func shouldMarkLatest(ctx context.Context, tag string) (bool, error) {
+	if !ami.ShouldMarkReleaseLatest(tag, nil) {
+		return false, nil
+	}
+
+	tags, err := output(ctx, "gh", "api", "--paginate", "repos/{owner}/{repo}/releases?per_page=100", "--jq", ".[] | select(.draft == false and .prerelease == false) | .tag_name")
+	if err != nil {
+		return false, fmt.Errorf("list published releases: %w", err)
+	}
+
+	return ami.ShouldMarkReleaseLatest(tag, strings.Fields(string(tags))), nil
 }
