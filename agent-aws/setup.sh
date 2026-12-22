@@ -33,7 +33,7 @@ apt-get install -y --no-install-recommends \
 install -D -m 0644 /tmp/amazon-time-sync.sources /etc/chrony/sources.d/amazon-time-sync.sources
 sed -i -E 's/^(pool|server)[[:space:]]/#&/' /etc/chrony/chrony.conf
 systemctl restart chrony
-if ! chronyc -n sources | grep -q '169\.254\.169\.123'; then
+if ! chronyc -n sources | grep -F '169.254.169.123' >/dev/null; then
   echo "chrony is not using the Amazon Time Sync Service" >&2
   chronyc -n sources >&2
   exit 1
