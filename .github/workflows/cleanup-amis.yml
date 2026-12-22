@@ -25,6 +25,15 @@ on:
         type: boolean
         default: false
   workflow_call:
+    secrets:
+      STAGING_AWS_ACCESS_KEY_ID:
+        required: false
+      STAGING_AWS_SECRET_ACCESS_KEY:
+        required: false
+      DEVELOPMENT_AWS_ACCESS_KEY_ID:
+        required: false
+      DEVELOPMENT_AWS_SECRET_ACCESS_KEY:
+        required: false
     inputs:
       template:
         type: string
@@ -52,6 +61,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:

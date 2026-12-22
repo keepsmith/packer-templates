@@ -5,6 +5,12 @@ packer = "1.16"
 shellcheck = "latest"
 golangci-lint = "2.14.0"
 mockery = "latest"
+"aqua:zizmorcore/zizmor" = "1.33.1"
+
+[tasks.lint_ci_configurations]
+description = "Lint CI configurations"
+dir = "{{config_root}}"
+run = "mise exec aqua:zizmorcore/zizmor -- zizmor --offline --strict-collection ."
 
 [tasks.test]
 description = "Run tests"

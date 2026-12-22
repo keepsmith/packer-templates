@@ -10,11 +10,35 @@ permissions:
   contents: read
 
 jobs:
+  lint_ci_configurations:
+    name: Lint CI configurations
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4
+        with:
+          version: "2026.12.6"
+          install: false
+          cache: false
+          env: false
+
+      - name: Report zizmor findings
+        run: mise run --skip-tools lint_ci_configurations -- --format=github --no-exit-codes
+
+      - name: Require medium or higher findings to be resolved when confidence is high
+        run: mise run --skip-tools lint_ci_configurations -- --min-severity=medium --min-confidence=high
+
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
